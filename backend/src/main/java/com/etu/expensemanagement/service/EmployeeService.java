@@ -40,10 +40,19 @@ public class EmployeeService {
     @Transactional(readOnly = true)
     public EmployeeResponse getCurrentEmployee() {
         Employee e = requireCurrentEmployee();
-        String departmentName = e.departmentNo() == null ? null
-                : departments.findById(e.departmentNo()).map(Department::name).orElse(null);
-        boolean manager = employees.existsBySuperId(e.employeeId());
-        return new EmployeeResponse(e.employeeId(), e.firstName(), e.lastName(),
-                e.departmentNo(), departmentName, e.superId(), e.startDate(), manager);
+        String departmentName = e.departmentId() == null ? null
+                : departments.findById(e.departmentId()).map(Department::name).orElse(null);
+        boolean manager = e.roleId() != null && e.roleId() >= 2;
+        return new EmployeeResponse(
+                e.employeeId(),
+                e.firstName(),
+                e.lastName(),
+                e.departmentId(),
+                departmentName,
+                e.superId(),
+                e.roleId(),
+                e.startDate(),
+                e.mail(),
+                manager);
     }
 }
