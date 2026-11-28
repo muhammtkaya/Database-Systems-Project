@@ -25,8 +25,15 @@ class CreateExpenseRequestValidationTest {
         validator = Validation.buildDefaultValidatorFactory().getValidator();
     }
 
-    private static CreateExpenseRequest request(Integer vendorId, String amount, String currency, LocalDate date) {
-        return new CreateExpenseRequest(vendorId, amount == null ? null : new BigDecimal(amount), currency, date);
+    private static CreateExpenseRequest request(Integer vendorId, Integer categoryId, Integer currencyId,
+                                                String amount, LocalDate date) {
+        return new CreateExpenseRequest(
+                vendorId, categoryId, currencyId, amount == null ? null : new BigDecimal(amount), date);
+    }
+
+    /** A request that should pass every constraint, used as the baseline for the field tests. */
+    private static CreateExpenseRequest valid() {
+        return request(2, 3, 1, "125.50", LocalDate.now().minusDays(1));
     }
 
     private static Set<String> invalidFields(CreateExpenseRequest r) {
@@ -38,48 +45,52 @@ class CreateExpenseRequestValidationTest {
 
     @Test
     void validRequest_hasNoViolations() {
-        assertThat(validator.validate(request(2, "125.50", "TRY", LocalDate.now().minusDays(1)))).isEmpty();
+        assertThat(validator.validate(valid())).isEmpty();
     }
 
     @Test
     void missingVendor_isRejected() {
-        assertThat(invalidFields(request(null, "10", "TRY", LocalDate.now()))).containsExactly("vendorId");
+        assertThat(invalidFields(request(null, 3, 1, "10", LocalDate.now()))).containsExactly("vendorId");
+    }
+
+    @Test
+    void missingCategory_isRejected() {
+        assertThat(invalidFields(request(1, null, 1, "10", LocalDate.now()))).containsExactly("categoryId");
+    }
+
+    @Test
+    void missingCurrency_isRejected() {
+        assertThat(invalidFields(request(1, 3, null, "10", LocalDate.now()))).containsExactly("currencyId");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "0.00", "-5", "-0.01"})
     void zeroOrNegativeAmount_isRejected(String amount) {
-        assertThat(invalidFields(request(1, amount, "TRY", LocalDate.now()))).containsExactly("amount");
+        assertThat(invalidFields(request(1, 3, 1, amount, LocalDate.now()))).containsExactly("amount");
     }
 
     @Test
     void tooManyDecimals_isRejected() {
-        assertThat(invalidFields(request(1, "10.123", "TRY", LocalDate.now()))).containsExactly("amount");
+        assertThat(invalidFields(request(1, 3, 1, "10.123", LocalDate.now()))).containsExactly("amount");
     }
 
     @Test
     void tooManyIntegerDigits_isRejected() {
-        assertThat(invalidFields(request(1, "1234567890", "TRY", LocalDate.now()))).containsExactly("amount");
+        assertThat(invalidFields(request(1, 3, 1, "1234567890", LocalDate.now()))).containsExactly("amount");
     }
 
     @Test
     void missingAmount_isRejected() {
-        assertThat(invalidFields(request(1, null, "TRY", LocalDate.now()))).containsExactly("amount");
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"", "tr", "try", "TURK", "T1Y"})
-    void badCurrencyCode_isRejected(String code) {
-        assertThat(invalidFields(request(1, "10", code, LocalDate.now()))).contains("currencyCode");
+        assertThat(invalidFields(request(1, 3, 1, null, LocalDate.now()))).containsExactly("amount");
     }
 
     @Test
     void futureDate_isRejected() {
-        assertThat(invalidFields(request(1, "10", "TRY", LocalDate.now().plusDays(1)))).containsExactly("expenseDate");
+        assertThat(invalidFields(request(1, 3, 1, "10", LocalDate.now().plusDays(1)))).containsExactly("expenseDate");
     }
 
     @Test
     void missingDate_isRejected() {
-        assertThat(invalidFields(request(1, "10", "TRY", null))).containsExactly("expenseDate");
+        assertThat(invalidFields(request(1, 3, 1, "10", null))).containsExactly("expenseDate");
     }
 }
