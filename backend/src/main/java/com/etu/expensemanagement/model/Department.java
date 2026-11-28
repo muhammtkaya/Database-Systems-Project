@@ -1,8 +1,9 @@
 package com.etu.expensemanagement.model;
 
-/** One row of expense_management.department (manager_ssn is deliberately not read). */
+/** One row of expense_management.department. */
 public record Department(
-        Integer departmentNo,
+        Integer departmentId,
         String name,
-        Integer superNo) {
+        Integer managerId,
+        Integer superDepartmentId) {
 }
