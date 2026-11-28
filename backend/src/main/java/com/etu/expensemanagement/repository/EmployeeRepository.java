@@ -25,43 +25,48 @@ public class EmployeeRepository {
                 rs.getInt("employee_id"),
                 rs.getString("first_name"),
                 rs.getString("last_name"),
-                rs.getObject("department_no", Integer.class),
+                rs.getObject("department_id", Integer.class),
                 rs.getObject("super_id", Integer.class),
-                rs.getObject("start_date", LocalDate.class));
+                rs.getInt("role_id"),
+                rs.getObject("start_date", LocalDate.class),
+                rs.getString("mail"),
+                rs.getString("password_hash"));
     }
 
     /** Used by: GET /api/employees/me (and every endpoint that must verify the caller exists). */
     public Optional<Employee> findById(int employeeId) {
         return jdbc.sql("""
-                        SELECT employee_id, first_name, last_name, department_no, super_id, start_date
-                        FROM expense_management.employee
-                        WHERE employee_id = :id
-                        """)
+                SELECT employee_id, first_name, last_name, department_id, super_id,
+                       role_id, start_date, mail, password_hash
+                FROM expense_management.employee
+                WHERE employee_id = :id
+                """)
                 .param("id", employeeId)
                 .query(EmployeeRepository::map)
                 .optional();
     }
 
-    /** Direct reports of a supervisor. Used later by the manager features. */
+    /** Direct reports of a supervisor. */
     public List<Employee> findBySuperId(int superId) {
         return jdbc.sql("""
-                        SELECT employee_id, first_name, last_name, department_no, super_id, start_date
-                        FROM expense_management.employee
-                        WHERE super_id = :superId
-                        ORDER BY employee_id
-                        """)
+                SELECT employee_id, first_name, last_name, department_id, super_id,
+                       role_id, start_date, mail, password_hash
+                FROM expense_management.employee
+                WHERE super_id = :superId
+                ORDER BY employee_id
+                """)
                 .param("superId", superId)
                 .query(EmployeeRepository::map)
                 .list();
     }
 
-    /** A manager is anyone who has at least one direct report. Used by: GET /api/employees/me. */
+    /** Checks whether an employee has at least one direct report. */
     public boolean existsBySuperId(int superId) {
         return jdbc.sql("""
-                        SELECT EXISTS (
-                            SELECT 1 FROM expense_management.employee WHERE super_id = :id
-                        )
-                        """)
+                SELECT EXISTS (
+                    SELECT 1 FROM expense_management.employee WHERE super_id = :id
+                )
+                """)
                 .param("id", superId)
                 .query(Boolean.class)
                 .single();
