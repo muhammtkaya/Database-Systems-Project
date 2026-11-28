@@ -14,58 +14,57 @@ class AmountConverterTest {
 
     @ParameterizedTest
     @CsvSource({
-            "125, 5, 125.05",
-            "125, 50, 125.50",
-            "0, 99, 0.99",
-            "1683, 57, 1683.57",
-            "10, 0, 10.00"
+            "12505, 125.05",
+            "12550, 125.50",
+            "99, 0.99",
+            "168357, 1683.57",
+            "1000, 10.00",
+            "0, 0.00"
     })
-    void toAmount_combinesWholeAndHundredths(int price, int decimal, String expected) {
-        BigDecimal result = AmountConverter.toAmount(price, decimal);
+    void toAmount_convertsMinorUnitsToBigDecimal(int minorUnits, String expected) {
+        BigDecimal result = AmountConverter.toAmount(minorUnits);
         assertThat(result).isEqualByComparingTo(expected);
         assertThat(result.scale()).isEqualTo(2);
     }
 
     @Test
-    void toAmount_rejectsInvalidStoredParts() {
-        assertThatThrownBy(() -> AmountConverter.toAmount(10, 100)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> AmountConverter.toAmount(10, -1)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> AmountConverter.toAmount(-1, 10)).isInstanceOf(IllegalArgumentException.class);
+    void toAmount_rejectsNegativeMinorUnits() {
+        assertThatThrownBy(() -> AmountConverter.toAmount(-1))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @ParameterizedTest
     @CsvSource({
-            "125.50, 125, 50",
-            "125.5, 125, 50",
-            "125.05, 125, 5",
-            "0.07, 0, 7",
-            "10, 10, 0",
-            "10.00, 10, 0",
-            "10.1000, 10, 10",
-            "2147483647.99, 2147483647, 99"
+            "125.50, 12550",
+            "125.5, 12550",
+            "125.05, 12505",
+            "0.07, 7",
+            "10, 1000",
+            "10.00, 1000",
+            "10.1000, 1010",
+            "21474836.47, 2147483647"
     })
-    void toParts_splitsAmount(String amount, int price, int decimal) {
-        AmountConverter.AmountParts parts = AmountConverter.toParts(new BigDecimal(amount));
-        assertThat(parts.price()).isEqualTo(price);
-        assertThat(parts.decimalPrice()).isEqualTo(decimal);
+    void toMinorUnits_convertsAmount(String amount, int expectedMinorUnits) {
+        assertThat(AmountConverter.toMinorUnits(new BigDecimal(amount))).isEqualTo(expectedMinorUnits);
     }
 
     @ParameterizedTest
-    @CsvSource({"0", "0.00", "-1", "-0.01", "10.001", "2147483648"})
-    void toParts_rejectsBadAmounts(String amount) {
-        assertThatThrownBy(() -> AmountConverter.toParts(new BigDecimal(amount)))
+    @CsvSource({ "0", "0.00", "-1", "-0.01", "10.001", "21474836.48" })
+    void toMinorUnits_rejectsBadAmounts(String amount) {
+        assertThatThrownBy(() -> AmountConverter.toMinorUnits(new BigDecimal(amount)))
                 .isInstanceOf(BadRequestException.class);
     }
 
     @Test
-    void toParts_rejectsNull() {
-        assertThatThrownBy(() -> AmountConverter.toParts(null)).isInstanceOf(BadRequestException.class);
+    void toMinorUnits_rejectsNull() {
+        assertThatThrownBy(() -> AmountConverter.toMinorUnits(null))
+                .isInstanceOf(BadRequestException.class);
     }
 
     @Test
     void roundTrip_keepsTheAmount() {
         BigDecimal original = new BigDecimal("4321.09");
-        AmountConverter.AmountParts parts = AmountConverter.toParts(original);
-        assertThat(AmountConverter.toAmount(parts.price(), parts.decimalPrice())).isEqualByComparingTo(original);
+        int minorUnits = AmountConverter.toMinorUnits(original);
+        assertThat(AmountConverter.toAmount(minorUnits)).isEqualByComparingTo(original);
     }
 }
