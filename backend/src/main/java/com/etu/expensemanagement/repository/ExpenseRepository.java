@@ -1,0 +1,157 @@
+package com.etu.expensemanagement.repository;
+
+import com.etu.expensemanagement.dto.response.ExpenseResponse;
+import com.etu.expensemanagement.model.Expense;
+import com.etu.expensemanagement.util.AmountConverter;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class ExpenseRepository {
+
+    /** Join used by every read that returns a full ExpenseResponse (names + decision note). */
+    private static final String RESPONSE_SELECT = """
+            SELECT e.expense_id, e.employee_id, emp.first_name, emp.last_name,
+                   e.department_id, d.name AS department_name,
+                   e.vendor_id, v.name AS vendor_name,
+                   e.category_id, c.name AS category_name,
+                   e.currency_id, cur.name AS currency_name,
+                   e.date, e.price, e.status,
+                   a.note AS decision_note
+            FROM expense_management.expense e
+            JOIN expense_management.employee emp ON emp.employee_id = e.employee_id
+            JOIN expense_management.department d ON d.department_id = e.department_id
+            JOIN expense_management.vendor v ON v.vendor_id = e.vendor_id
+            JOIN expense_management.category c ON c.category_id = e.category_id
+            JOIN expense_management.currency cur ON cur.currency_id = e.currency_id
+            LEFT JOIN expense_management.expense_approval a ON a.expense_id = e.expense_id
+            """;
+
+    private final JdbcClient jdbc;
+
+    public ExpenseRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Raw expense row - used by the approve/reject flow to check ownership and current status. */
+    private static Expense mapRow(ResultSet rs, int rowNum) throws SQLException {
+        return new Expense(
+                rs.getInt("expense_id"),
+                rs.getObject("employee_id", Integer.class),
+                rs.getObject("department_id", Integer.class),
+                rs.getObject("vendor_id", Integer.class),
+                rs.getObject("category_id", Integer.class),
+                rs.getObject("currency_id", Integer.class),
+                rs.getObject("date", OffsetDateTime.class),
+                rs.getInt("price"),
+                rs.getString("status"));
+    }
+
+    private static ExpenseResponse mapResponse(ResultSet rs, int rowNum) throws SQLException {
+        OffsetDateTime date = rs.getObject("date", OffsetDateTime.class);
+        return new ExpenseResponse(
+                rs.getInt("expense_id"),
+                rs.getObject("employee_id", Integer.class),
+                rs.getString("first_name") + " " + rs.getString("last_name"),
+                rs.getObject("department_id", Integer.class),
+                rs.getString("department_name"),
+                rs.getObject("vendor_id", Integer.class),
+                rs.getString("vendor_name"),
+                rs.getObject("category_id", Integer.class),
+                rs.getString("category_name"),
+                rs.getObject("currency_id", Integer.class),
+                rs.getString("currency_name"),
+                date == null ? null : date.toLocalDate(),
+                AmountConverter.toAmount(rs.getInt("price")),
+                rs.getString("status"),
+                rs.getString("decision_note"));
+    }
+
+    /** Inserts a new expense (status defaults to PENDING in the schema) and returns its generated id. */
+    public int save(Expense expense) {
+        return jdbc.sql("""
+                INSERT INTO expense_management.expense
+                    (employee_id, department_id, vendor_id, category_id, currency_id, date, price, status)
+                VALUES (:employeeId, :departmentId, :vendorId, :categoryId, :currencyId, :date, :price, :status)
+                RETURNING expense_id
+                """)
+                .param("employeeId", expense.employeeId())
+                .param("departmentId", expense.departmentId())
+                .param("vendorId", expense.vendorId())
+                .param("categoryId", expense.categoryId())
+                .param("currencyId", expense.currencyId())
+                .param("date", expense.date())
+                .param("price", expense.price())
+                .param("status", expense.status())
+                .query(Integer.class)
+                .single();
+    }
+
+    /** Raw row by id (for authorization and status checks). */
+    public Optional<Expense> findById(int expenseId) {
+        return jdbc.sql("""
+                SELECT expense_id, employee_id, department_id, vendor_id, category_id,
+                       currency_id, date, price, status
+                FROM expense_management.expense
+                WHERE expense_id = :id
+                """)
+                .param("id", expenseId)
+                .query(ExpenseRepository::mapRow)
+                .optional();
+    }
+
+    /** Full response (names + note) by id - used to echo a freshly created or just-decided expense. */
+    public Optional<ExpenseResponse> findResponseById(int expenseId) {
+        return jdbc.sql(RESPONSE_SELECT + " WHERE e.expense_id = :id")
+                .param("id", expenseId)
+                .query(ExpenseRepository::mapResponse)
+                .optional();
+    }
+
+    /** Every expense raised by one employee, newest first. Used by: GET /api/expenses/my. */
+    public List<ExpenseResponse> findByEmployeeId(int employeeId) {
+        return jdbc.sql(RESPONSE_SELECT + " WHERE e.employee_id = :employeeId ORDER BY e.date DESC, e.expense_id DESC")
+                .param("employeeId", employeeId)
+                .query(ExpenseRepository::mapResponse)
+                .list();
+    }
+
+    /** Pending expenses whose department is in the given set (a manager's own + sub-departments). */
+    public List<ExpenseResponse> findPendingByDepartmentIds(List<Integer> departmentIds) {
+        if (departmentIds == null || departmentIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql(RESPONSE_SELECT + """
+                 WHERE e.status = 'PENDING' AND e.department_id IN (:departmentIds)
+                 ORDER BY e.date ASC, e.expense_id ASC
+                """)
+                .param("departmentIds", departmentIds)
+                .query(ExpenseRepository::mapResponse)
+                .list();
+    }
+
+    /** Every pending expense in the company. Used by finance_admin. */
+    public List<ExpenseResponse> findAllPending() {
+        return jdbc.sql(RESPONSE_SELECT + " WHERE e.status = 'PENDING' ORDER BY e.date ASC, e.expense_id ASC")
+                .query(ExpenseRepository::mapResponse)
+                .list();
+    }
+
+    /** Moves an expense to a new status. Returns the number of rows changed (0 = not found). */
+    public int updateStatus(int expenseId, String status) {
+        return jdbc.sql("""
+                UPDATE expense_management.expense
+                SET status = :status
+                WHERE expense_id = :id
+                """)
+                .param("status", status)
+                .param("id", expenseId)
+                .update();
+    }
+}

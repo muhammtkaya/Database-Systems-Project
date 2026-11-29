@@ -41,7 +41,7 @@ class ApiDatabaseIT {
                 .andExpect(jsonPath("$.id").value(109))
                 .andExpect(jsonPath("$.firstName").value("Emre"))
                 .andExpect(jsonPath("$.lastName").value("Arslan"))
-                .andExpect(jsonPath("$.departmentNo").value(5))
+                .andExpect(jsonPath("$.departmentId").value(5))
                 .andExpect(jsonPath("$.supervisorId").value(105))
                 .andExpect(jsonPath("$.manager").value(false));
     }
