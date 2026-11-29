@@ -27,7 +27,12 @@ export default function Layout() {
           <Link to="/">Panel</Link>
           <Link to="/expenses/new">Gider Aç</Link>
           <Link to="/expenses/my">Taleplerim</Link>
-          {me.data?.manager && <Link to="/admin/pending">Onay Bekleyen</Link>}
+          {me.data?.manager && (
+            <>
+              <Link to="/admin/pending">Onay Bekleyen</Link>
+              <Link to="/admin/history">Geçmiş</Link>
+            </>
+          )}
         </nav>
         <div className="user">
           {me.data ? (

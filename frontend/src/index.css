@@ -102,3 +102,7 @@ input, select {
 .badge.approved { background: #e3f6e5; color: #1b6b2a; border-color: #a9dcb3; }
 .badge.rejected { background: #fde3e3; color: #a01818; border-color: #f0a9a9; }
 .badge.paid     { background: #e3ecfb; color: #1b3f8a; border-color: #a9c2f0; }
+
+/* Geçmiş filtre çubuğu */
+.filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.filters label { flex: 0 0 auto; }

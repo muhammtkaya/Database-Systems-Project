@@ -23,14 +23,21 @@ public class VendorRepository {
                 rs.getString("name"));
     }
 
-    /** Used by: GET /api/vendors. */
-    public List<Vendor> findAllOrderByName() {
-        return jdbc.sql("""
-                SELECT vendor_id, name
-                FROM expense_management.vendor
-                ORDER BY name
-                """)
-                .query(VendorRepository::map)
-                .list();
+    /**
+     * Vendors for the expense-form picker, capped at {@code limit} so this master list can never
+     * dump the whole table into one response. {@code q} (optional) filters by name (case-insensitive,
+     * substring) so a large vendor list stays usable via type-to-search instead of an unbounded dropdown.
+     */
+    public List<Vendor> search(String q, int limit) {
+        boolean hasQuery = q != null && !q.isBlank();
+        String sql = "SELECT vendor_id, name FROM expense_management.vendor"
+                + (hasQuery ? " WHERE name ILIKE :q" : "")
+                + " ORDER BY name LIMIT :limit";
+
+        var spec = jdbc.sql(sql).param("limit", limit);
+        if (hasQuery) {
+            spec = spec.param("q", "%" + q.trim() + "%");
+        }
+        return spec.query(VendorRepository::map).list();
     }
 }

@@ -10,6 +10,9 @@ import java.util.List;
 @Service
 public class VendorService {
 
+    /** Safety cap on how many vendors one request can return (dropdown should search, not dump). */
+    static final int VENDOR_LIMIT = 200;
+
     private final VendorRepository vendors;
 
     public VendorService(VendorRepository vendors) {
@@ -17,8 +20,8 @@ public class VendorService {
     }
 
     @Transactional(readOnly = true)
-    public List<VendorResponse> listVendors() {
-        return vendors.findAllOrderByName().stream()
+    public List<VendorResponse> listVendors(String q) {
+        return vendors.search(q, VENDOR_LIMIT).stream()
                 .map(v -> new VendorResponse(v.vendorId(), v.name()))
                 .toList();
     }

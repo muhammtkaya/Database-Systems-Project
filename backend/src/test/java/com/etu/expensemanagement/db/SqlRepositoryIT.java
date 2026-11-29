@@ -32,7 +32,7 @@ class SqlRepositoryIT {
 
     @Test
     void vendorsAreReadFromDatabase() {
-        var all = vendors.findAllOrderByName();
+        var all = vendors.search(null, 200);
         assertThat(all).hasSizeGreaterThanOrEqualTo(20);
         List<String> names = all.stream().map(v -> v.name()).toList();
         assertThat(names).doesNotHaveDuplicates().allSatisfy(n -> assertThat(n).isNotBlank());

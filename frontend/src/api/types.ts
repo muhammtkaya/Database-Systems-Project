@@ -73,6 +73,14 @@ export interface Page<T> {
   last: boolean;
 }
 
+// Backend CursorPage<T>: buyuk/surekli buyuyen listeler icin keyset sayfalama.
+// Toplam sayac yok; "nextCursor" ile devam edilir, "hasNext" daha fazla var mi.
+export interface CursorPage<T> {
+  content: T[];
+  nextCursor: string | null;
+  hasNext: boolean;
+}
+
 export interface ApiErrorBody {
   timestamp: string;
   status: number;

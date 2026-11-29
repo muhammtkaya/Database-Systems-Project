@@ -3,8 +3,10 @@ import type {
     Category,
     CreateExpenseRequest,
     Currency,
+    CursorPage,
     Employee,
     Expense,
+    ExpenseStatus,
     Page,
     Vendor,
 } from './types';
@@ -67,7 +69,9 @@ async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
 export const getMe = () => request<Employee>('/api/employees/me');
 
 // Referans listeleri (harcama formunun select'leri icin)
-export const listVendors = () => request<Vendor[]>('/api/vendors');
+// Vendors sunucu tarafinda sinirli (cap); cok vendor olursa q ile aranir.
+export const listVendors = (q?: string) =>
+    request<Vendor[]>(`/api/vendors${q ? `?q=${encodeURIComponent(q)}` : ''}`);
 export const listCategories = () => request<Category[]>('/api/categories');
 export const listCurrencies = () => request<Currency[]>('/api/currencies');
 
@@ -80,6 +84,29 @@ export const listMyExpenses = (page = 0, size = 20) =>
 
 export const listPending = (page = 0, size = 20) =>
     request<Page<Expense>>(`/api/expenses/pending?page=${page}&size=${size}`);
+
+// Onaylanmis/odenmis tarihce: keyset (cursor) sayfalama + filtreler.
+export interface HistoryParams {
+    status?: ExpenseStatus;
+    from?: string; // ISO date (dahil)
+    to?: string;   // ISO date (dahil)
+    departmentId?: number;
+    employeeId?: number;
+    cursor?: string;
+    size?: number;
+}
+export const listExpenseHistory = (p: HistoryParams = {}) => {
+    const qs = new URLSearchParams();
+    if (p.status) qs.set('status', p.status);
+    if (p.from) qs.set('from', p.from);
+    if (p.to) qs.set('to', p.to);
+    if (p.departmentId != null) qs.set('departmentId', String(p.departmentId));
+    if (p.employeeId != null) qs.set('employeeId', String(p.employeeId));
+    if (p.cursor) qs.set('cursor', p.cursor);
+    if (p.size != null) qs.set('size', String(p.size));
+    const q = qs.toString();
+    return request<CursorPage<Expense>>(`/api/expenses/history${q ? `?${q}` : ''}`);
+};
 
 // Onay/Ret: id URL'de, govde sadece opsiyonel { comment }
 export const approveExpense = (id: number, comment?: string) =>

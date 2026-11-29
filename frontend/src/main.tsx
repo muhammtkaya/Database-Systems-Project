@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard';
 import NewExpense from './pages/NewExpense';
 import MyExpenses from './pages/MyExpenses';
 import Pending from './pages/Pending';
+import History from './pages/History';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -26,6 +27,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/expenses/new" element={<NewExpense />} />
             <Route path="/expenses/my" element={<MyExpenses />} />
             <Route path="/admin/pending" element={<Pending />} />
+            <Route path="/admin/history" element={<History />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

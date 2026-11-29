@@ -2,8 +2,11 @@ package com.etu.expensemanagement.service;
 
 import com.etu.expensemanagement.dto.request.CreateExpenseRequest;
 import com.etu.expensemanagement.dto.request.DecisionRequest;
+import com.etu.expensemanagement.dto.request.ExpenseHistoryQuery;
+import com.etu.expensemanagement.dto.response.CursorPage;
 import com.etu.expensemanagement.dto.response.ExpenseResponse;
 import com.etu.expensemanagement.dto.response.PageResponse;
+import com.etu.expensemanagement.exception.BadRequestException;
 import com.etu.expensemanagement.exception.ConflictException;
 import com.etu.expensemanagement.exception.ForbiddenException;
 import com.etu.expensemanagement.exception.NotFoundException;
@@ -15,12 +18,14 @@ import com.etu.expensemanagement.repository.DepartmentRepository;
 import com.etu.expensemanagement.repository.ExpenseApprovalRepository;
 import com.etu.expensemanagement.repository.ExpenseRepository;
 import com.etu.expensemanagement.util.AmountConverter;
+import com.etu.expensemanagement.util.KeysetCursor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class ExpenseService {
@@ -90,6 +95,54 @@ public class ExpenseService {
         }
         List<Integer> scope = departments.findSubtreeDepartmentIds(me.departmentId());
         return expenses.findPendingByDepartmentIds(scope, p, s);
+    }
+
+    /** Statuses the history view shows when the caller does not pick one: the "paid or on its way" set. */
+    private static final List<String> DEFAULT_HISTORY_STATUSES = List.of(Expense.APPROVED, Expense.PAID);
+
+    /**
+     * One keyset page of decided-expense history. finance_admin sees the whole company; any other
+     * manager (role_id >= 2) is restricted to their own department subtree. Filters (status, date
+     * range, department, employee) narrow the result so the working set stays small no matter how
+     * large the table grows.
+     */
+    @Transactional(readOnly = true)
+    public CursorPage<ExpenseResponse> listExpenseHistory(ExpenseHistoryQuery query) {
+        Employee me = employeeService.requireCurrentEmployee();
+        employeeService.requireMinRole(me, Role.MANAGER, "Only managers can view expense history");
+
+        List<String> statuses = resolveStatuses(query.status());
+
+        List<Integer> scope = null; // null => whole company (finance_admin)
+        if (!employeeService.isFinanceAdmin(me)) {
+            scope = departments.findSubtreeDepartmentIds(me.departmentId());
+            if (query.departmentId() != null && !scope.contains(query.departmentId())) {
+                throw new ForbiddenException("You can only view history within your department scope");
+            }
+        }
+
+        OffsetDateTime from = query.from() == null ? null
+                : query.from().atStartOfDay().atOffset(ZoneOffset.UTC);
+        // 'to' is an inclusive day, so the exclusive upper bound is the start of the next day.
+        OffsetDateTime to = query.to() == null ? null
+                : query.to().plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
+        KeysetCursor cursor = (query.cursor() == null || query.cursor().isBlank()) ? null
+                : KeysetCursor.decode(query.cursor());
+
+        return expenses.findHistory(
+                statuses, scope, query.departmentId(), query.employeeId(),
+                from, to, cursor, normalizeSize(query.size()));
+    }
+
+    private static List<String> resolveStatuses(String status) {
+        if (status == null || status.isBlank()) {
+            return DEFAULT_HISTORY_STATUSES;
+        }
+        String s = status.trim().toUpperCase(Locale.ROOT);
+        return switch (s) {
+            case Expense.APPROVED, Expense.PAID, Expense.REJECTED, Expense.PENDING -> List.of(s);
+            default -> throw new BadRequestException("Unknown status: " + status);
+        };
     }
 
     private static int normalizePage(int page) {

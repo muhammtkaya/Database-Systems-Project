@@ -13,6 +13,9 @@ import java.util.Optional;
 @Repository
 public class EmployeeRepository {
 
+    /** Safety cap on a team/scope employee listing so one request can never return the whole table. */
+    private static final int TEAM_LIMIT = 500;
+
     private final JdbcClient jdbc;
 
     public EmployeeRepository(JdbcClient jdbc) {
@@ -63,14 +66,18 @@ public class EmployeeRepository {
         if (departmentIds == null || departmentIds.isEmpty()) {
             return List.of();
         }
+        // Safety cap: a team list for a big department (or a finance_admin's whole-company scope)
+        // could be large, so bound the response instead of dumping every row.
         return jdbc.sql("""
                 SELECT employee_id, first_name, last_name, department_id, super_id,
                        role_id, start_date, mail, password_hash
                 FROM expense_management.employee
                 WHERE department_id IN (:departmentIds)
                 ORDER BY employee_id
+                LIMIT :limit
                 """)
                 .param("departmentIds", departmentIds)
+                .param("limit", TEAM_LIMIT)
                 .query(EmployeeRepository::map)
                 .list();
     }

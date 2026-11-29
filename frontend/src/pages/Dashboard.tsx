@@ -30,10 +30,16 @@ export default function Dashboard() {
           <p>Kendi giderlerin ve onay durumları.</p>
         </Link>
         {e.manager && (
-          <Link className="tile" to="/admin/pending">
-            <h3>Onay Bekleyen</h3>
-            <p>Departmanının onay bekleyen giderleri.</p>
-          </Link>
+          <>
+            <Link className="tile" to="/admin/pending">
+              <h3>Onay Bekleyen</h3>
+              <p>Departmanının onay bekleyen giderleri.</p>
+            </Link>
+            <Link className="tile" to="/admin/history">
+              <h3>Geçmiş</h3>
+              <p>Onaylanmış/ödenmiş giderler, filtreli.</p>
+            </Link>
+          </>
         )}
       </div>
     </div>

@@ -96,6 +96,22 @@ CREATE TABLE expense (
 -- Para işlemlerinin daha kolay yapılması için sadece küçük para birimi miktarı tutulur
 -- Örnek: price=10000 kuruş. Backend tutarı 100 ile bölüp 100 TL değerini hesaplayabilir
 
+-- -----------------------------------------------------------------------------
+-- expense index'leri: yöneticinin onay kuyruğu ve tarihçe sorgularının "sıcak
+-- yolu". Filtre (status, department_id) + sıralama (date, expense_id) tek
+-- index'ten karşılanır; büyük tabloda full scan yerine index taraması olur.
+-- Sütun sırası sorgu desenine göre: önce eşitlik/IN, sonra ORDER BY sütunları.
+-- -----------------------------------------------------------------------------
+-- manager/admin: WHERE status=? AND department_id IN (...) ORDER BY date, expense_id
+CREATE INDEX IF NOT EXISTS ix_expense_status_dept_date
+    ON expense (status, department_id, date, expense_id);
+-- finance_admin (tüm şirket) + tarihçe: WHERE status=? ORDER BY date, expense_id
+CREATE INDEX IF NOT EXISTS ix_expense_status_date
+    ON expense (status, date, expense_id);
+-- "Taleplerim": WHERE employee_id=? ORDER BY date DESC, expense_id DESC
+CREATE INDEX IF NOT EXISTS ix_expense_employee_date
+    ON expense (employee_id, date, expense_id);
+
 CREATE TABLE expense_approval (
     expense_id  INT PRIMARY KEY,
     reviewed_by INT NOT NULL,
