@@ -12,6 +12,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,9 @@ import java.util.Optional;
 
 @Repository
 public class ExpenseRepository {
+
+    /** Display zone: a TIMESTAMPTZ comes back as UTC, so convert to local before taking its date. */
+    private static final ZoneId ZONE = ZoneId.systemDefault();
 
     /** Join used by every read that returns a full ExpenseResponse (names + decision note). */
     private static final String RESPONSE_SELECT = """
@@ -72,7 +76,7 @@ public class ExpenseRepository {
                 rs.getString("category_name"),
                 rs.getObject("currency_id", Integer.class),
                 rs.getString("currency_name"),
-                date == null ? null : date.toLocalDate(),
+                date == null ? null : date.atZoneSameInstant(ZONE).toLocalDate(),
                 AmountConverter.toAmount(rs.getInt("price")),
                 rs.getString("status"),
                 rs.getString("decision_note"));

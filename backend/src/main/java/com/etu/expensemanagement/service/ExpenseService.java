@@ -23,12 +23,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 
 @Service
 public class ExpenseService {
+
+    /** Timestamps are captured in the server's local zone so stored times match the wall clock. */
+    private static final ZoneId ZONE = ZoneId.systemDefault();
 
     private final EmployeeService employeeService;
     private final ExpenseRepository expenses;
@@ -50,7 +53,13 @@ public class ExpenseService {
     public ExpenseResponse createExpense(CreateExpenseRequest request) {
         Employee me = employeeService.requireCurrentEmployee();
         int price = AmountConverter.toMinorUnits(request.amount());
-        OffsetDateTime date = request.expenseDate().atStartOfDay().atOffset(ZoneOffset.UTC);
+        // Keep the user-chosen expense day, but stamp it with the current time (not midnight),
+        // so the stored timestamp reflects when the expense was actually filed.
+        OffsetDateTime now = OffsetDateTime.now(ZONE);
+        OffsetDateTime date = request.expenseDate()
+                .atTime(now.toLocalTime())
+                .atZone(ZONE)
+                .toOffsetDateTime();
 
         Expense toSave = new Expense(
                 null,
@@ -122,10 +131,10 @@ public class ExpenseService {
         }
 
         OffsetDateTime from = query.from() == null ? null
-                : query.from().atStartOfDay().atOffset(ZoneOffset.UTC);
+                : query.from().atStartOfDay(ZONE).toOffsetDateTime();
         // 'to' is an inclusive day, so the exclusive upper bound is the start of the next day.
         OffsetDateTime to = query.to() == null ? null
-                : query.to().plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
+                : query.to().plusDays(1).atStartOfDay(ZONE).toOffsetDateTime();
         KeysetCursor cursor = (query.cursor() == null || query.cursor().isBlank()) ? null
                 : KeysetCursor.decode(query.cursor());
 
