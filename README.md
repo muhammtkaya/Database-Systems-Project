@@ -15,10 +15,10 @@
 
 ### :zap: Özellikler
 
-- Çalışanların harcama talebi oluşturması (tutar, tedarikçi, açıklama)
-- Yöneticilerin bekleyen harcamaları onaylaması / reddetmesi
-- Tedarikçi (vendor) ve çalışan/departman yönetimi
-- Elle yazılmış SQL ile PostgreSQL üzerinde çalışan katmanlı REST API
+- Çalışanların yaptıkları harcamalar için ödeme talebi açması
+- Yöneticilerin bekleyen harcamaları görüntüleyip onaylaması / reddetmesi
+- Tedarikçi ve çalışan/departman yönetimi
+- SQL ile PostgreSQL üzerinde çalışan katmanlı REST API
 
 ### :wrench: Teknolojiler
 
@@ -50,32 +50,27 @@
 ## :computer: Projeyi Kendi Bilgisayarınızda Çalıştırma
 
 > **Not:** Bu bir **ders projesidir** ve 7/24 açık bir sunucumuz / canlı demo adresimiz **yoktur**.
-> Projeyi denemek isteyenlerin aşağıdaki araçları kendi bilgisayarlarına kurup
+> Projeyi denemek isteyenlerin gerekli araçları bilgisayarlarına kurup
 > veritabanını oluşturması ve örnek verileri yüklemesi gerekir.
 
 ### 1. Gereksinimler
-
-Aşağıdakilerin kurulu olması gerekir:
 
 | Araç | Sürüm | Not |
 |------|-------|-----|
 | **Java (JDK)** | 21 veya üzeri | Backend için |
 | **PostgreSQL** | 16 veya üzeri | Veritabanı |
 | **Node.js** | 20 veya üzeri | Frontend için (npm ile birlikte gelir) |
-| **Git** | — | Depoyu klonlamak için |
 
 ### 2. Veritabanını Hazırlama
 
-PostgreSQL kurulu ve çalışır durumdayken, `postgres` kullanıcısıyla:
+PostgreSQL kurulu ve çalışır durumdayken, `postgres` kullanıcısıyla, komutlar sırasıyla çalıştırılmalı.
+Proje klasöründe bulunan hazır SQL scriptleri ile veritabanı otomatik olarak oluşturulur.
 
 ```bash
-# 1) Veritabanını oluştur
 createdb -U postgres expense_db
 
-# 2) Şemayı (tablolar) yükle
 psql -U postgres -d expense_db -f docs/database/create/1_20Kasım/create_schema.sql
 
-# 3) Örnek (mock) verileri yükle
 psql -U postgres -d expense_db -f docs/database/mock/1_20Kasım/mock_data.sql
 ```
 
@@ -83,16 +78,15 @@ psql -U postgres -d expense_db -f docs/database/mock/1_20Kasım/mock_data.sql
 > içinden ya da ortam değişkenleriyle (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`) ayarlanabilir.
 > Varsayılan: `jdbc:postgresql://localhost:5432/expense_db`, kullanıcı `postgres`.
 
+> Backend ve Frontend'in seçilen porttan haberleşmesi için aşağıdaki dosyalar düzenlenmelidir:
+> client.ts, application.properties
+
 ### 3. Backend'i Başlatma
 
 ```bash
 cd backend
 
-# Windows (PowerShell / CMD):
-.\mvnw.cmd spring-boot:run
-
-# Linux / macOS / Git Bash:
-./mvnw spring-boot:run
+mvnw spring-boot:run
 ```
 
 Backend **http://localhost:8080** adresinde çalışır.
@@ -109,10 +103,10 @@ npm run dev
 
 Frontend **http://localhost:5173** adresinde açılır. Tarayıcıdan bu adrese girin.
 
-### 5. Giriş
+### 5. Backend Frontend bağlantısı
 
-Login ekranında çalışan ID'si olarak örnek verideki bir ID girin
-(ör. **`101`** — Ahmet Yılmaz, yönetici). Çalışan ID'leri `101`'den başlar.
+frontend/src/api/client.ts dosyasının const BASE = 'http://localhost:8080'; satırı, backend in çalıştığı adrese ayarlanmalı
+backend\src\main\resources\application.properties dosyasındaki server.port=8080 satırı ile eşleşmeli
 
 ---
 
