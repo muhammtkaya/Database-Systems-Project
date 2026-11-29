@@ -3,6 +3,7 @@ package com.etu.expensemanagement.controller;
 import com.etu.expensemanagement.dto.request.CreateExpenseRequest;
 import com.etu.expensemanagement.dto.request.DecisionRequest;
 import com.etu.expensemanagement.dto.response.ExpenseResponse;
+import com.etu.expensemanagement.dto.response.PageResponse;
 import com.etu.expensemanagement.service.ExpenseService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -11,10 +12,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/expenses")
@@ -33,16 +33,20 @@ public class ExpenseController {
         return expenseService.createExpense(request);
     }
 
-    /** The current employee's own expenses. */
+    /** One page of the current employee's own expenses (page is 0-based; size defaults to 20). */
     @GetMapping("/my")
-    public List<ExpenseResponse> my() {
-        return expenseService.listMyExpenses();
+    public PageResponse<ExpenseResponse> my(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return expenseService.listMyExpenses(page, size);
     }
 
-    /** Expenses awaiting the current manager's decision. */
+    /** One page of expenses awaiting the current manager's decision (page is 0-based; size defaults to 20). */
     @GetMapping("/pending")
-    public List<ExpenseResponse> pending() {
-        return expenseService.listPendingExpenses();
+    public PageResponse<ExpenseResponse> pending(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return expenseService.listPendingExpenses(page, size);
     }
 
     @PostMapping("/{id}/approve")

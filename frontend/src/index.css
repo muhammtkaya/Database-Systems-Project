@@ -87,3 +87,18 @@ input, select {
   .grid th { background: #1b232d; }
   .banner { background: #13233c; border-color: #1e3a5f; }
 }
+
+/* Gider durum rozetleri */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.badge.pending  { background: #fff4d6; color: #8a5a00; border-color: #f0d08a; }
+.badge.approved { background: #e3f6e5; color: #1b6b2a; border-color: #a9dcb3; }
+.badge.rejected { background: #fde3e3; color: #a01818; border-color: #f0a9a9; }
+.badge.paid     { background: #e3ecfb; color: #1b3f8a; border-color: #a9c2f0; }

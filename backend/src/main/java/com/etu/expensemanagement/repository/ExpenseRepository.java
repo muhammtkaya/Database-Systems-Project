@@ -1,6 +1,7 @@
 package com.etu.expensemanagement.repository;
 
 import com.etu.expensemanagement.dto.response.ExpenseResponse;
+import com.etu.expensemanagement.dto.response.PageResponse;
 import com.etu.expensemanagement.model.Expense;
 import com.etu.expensemanagement.util.AmountConverter;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -114,33 +115,80 @@ public class ExpenseRepository {
                 .optional();
     }
 
-    /** Every expense raised by one employee, newest first. Used by: GET /api/expenses/my. */
-    public List<ExpenseResponse> findByEmployeeId(int employeeId) {
-        return jdbc.sql(RESPONSE_SELECT + " WHERE e.employee_id = :employeeId ORDER BY e.date DESC, e.expense_id DESC")
+    /**
+     * One page of a single employee's expenses, newest first. Used by: GET /api/expenses/my.
+     * Runs a COUNT for the total and a LIMIT/OFFSET slice for the page, so only {@code size}
+     * rows ever leave the database.
+     */
+    public PageResponse<ExpenseResponse> findByEmployeeId(int employeeId, int page, int size) {
+        long total = jdbc.sql("""
+                SELECT COUNT(*) FROM expense_management.expense WHERE employee_id = :employeeId
+                """)
                 .param("employeeId", employeeId)
+                .query(Long.class)
+                .single();
+
+        List<ExpenseResponse> content = total == 0 ? List.of() : jdbc.sql(RESPONSE_SELECT + """
+                 WHERE e.employee_id = :employeeId
+                 ORDER BY e.date DESC, e.expense_id DESC
+                 LIMIT :size OFFSET :offset
+                """)
+                .param("employeeId", employeeId)
+                .param("size", size)
+                .param("offset", (long) page * size)
                 .query(ExpenseRepository::mapResponse)
                 .list();
+
+        return PageResponse.of(content, page, size, total);
     }
 
-    /** Pending expenses whose department is in the given set (a manager's own + sub-departments). */
-    public List<ExpenseResponse> findPendingByDepartmentIds(List<Integer> departmentIds) {
+    /** One page of pending expenses whose department is in the given set (a manager's own + sub-departments). */
+    public PageResponse<ExpenseResponse> findPendingByDepartmentIds(List<Integer> departmentIds, int page, int size) {
         if (departmentIds == null || departmentIds.isEmpty()) {
-            return List.of();
+            return PageResponse.of(List.of(), page, size, 0);
         }
-        return jdbc.sql(RESPONSE_SELECT + """
-                 WHERE e.status = 'PENDING' AND e.department_id IN (:departmentIds)
-                 ORDER BY e.date ASC, e.expense_id ASC
+
+        long total = jdbc.sql("""
+                SELECT COUNT(*) FROM expense_management.expense
+                WHERE status = 'PENDING' AND department_id IN (:departmentIds)
                 """)
                 .param("departmentIds", departmentIds)
+                .query(Long.class)
+                .single();
+
+        List<ExpenseResponse> content = total == 0 ? List.of() : jdbc.sql(RESPONSE_SELECT + """
+                 WHERE e.status = 'PENDING' AND e.department_id IN (:departmentIds)
+                 ORDER BY e.date ASC, e.expense_id ASC
+                 LIMIT :size OFFSET :offset
+                """)
+                .param("departmentIds", departmentIds)
+                .param("size", size)
+                .param("offset", (long) page * size)
                 .query(ExpenseRepository::mapResponse)
                 .list();
+
+        return PageResponse.of(content, page, size, total);
     }
 
-    /** Every pending expense in the company. Used by finance_admin. */
-    public List<ExpenseResponse> findAllPending() {
-        return jdbc.sql(RESPONSE_SELECT + " WHERE e.status = 'PENDING' ORDER BY e.date ASC, e.expense_id ASC")
+    /** One page of every pending expense in the company. Used by finance_admin. */
+    public PageResponse<ExpenseResponse> findAllPending(int page, int size) {
+        long total = jdbc.sql("""
+                SELECT COUNT(*) FROM expense_management.expense WHERE status = 'PENDING'
+                """)
+                .query(Long.class)
+                .single();
+
+        List<ExpenseResponse> content = total == 0 ? List.of() : jdbc.sql(RESPONSE_SELECT + """
+                 WHERE e.status = 'PENDING'
+                 ORDER BY e.date ASC, e.expense_id ASC
+                 LIMIT :size OFFSET :offset
+                """)
+                .param("size", size)
+                .param("offset", (long) page * size)
                 .query(ExpenseRepository::mapResponse)
                 .list();
+
+        return PageResponse.of(content, page, size, total);
     }
 
     /** Moves an expense to a new status. Returns the number of rows changed (0 = not found). */

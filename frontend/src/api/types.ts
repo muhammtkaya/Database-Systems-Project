@@ -4,11 +4,14 @@ export interface Employee {
   id: number;
   firstName: string;
   lastName: string;
-  departmentNo: number | null;
+  departmentId: number | null;
   departmentName: string | null;
   supervisorId: number | null;
+  roleId: number | null;
+  roleName: string | null;
   startDate: string; // ISO date
-  manager: boolean;  // bir departmanin yoneticisi mi => ADMIN
+  mail: string | null;
+  manager: boolean; // roleId >= 2 (manager/admin/finance_admin)
 }
 
 export interface Vendor {
@@ -16,34 +19,50 @@ export interface Vendor {
   name: string;
 }
 
+export interface Category {
+  id: number;
+  name: string;
+}
+
+export interface Currency {
+  id: number;
+  name: string;
+  decimalName: string;
+}
+
+export type ExpenseStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID';
+
 export interface Expense {
+  id: number;
   employeeId: number;
-  employeeFullName: string;
+  employeeName: string;
   departmentId: number;
+  departmentName: string;
   vendorId: number;
   vendorName: string;
-  expenseDate: string;
+  categoryId: number;
+  categoryName: string;
+  currencyId: number;
+  currencyName: string;
+  expenseDate: string; // ISO date
   amount: number;
-  currency: string;
+  status: ExpenseStatus;
+  decisionNote: string | null;
 }
 
 export interface CreateExpenseRequest {
   vendorId: number;
+  categoryId: number;
+  currencyId: number;
   amount: number;
-  currencyCode: string;
   expenseDate: string;
 }
 
 export interface DecisionRequest {
-  employeeId: number;
-  departmentId: number;
-  vendorId: number;
-  expenseDate: string;
-  amount: number;
   comment?: string;
 }
 
-// Spring Data Page<T> (ihtiyac duyulan alanlar)
+// Backend PageResponse<T> (frontend Page<T> ile ayni sekil). Sayfa no 0-tabanli.
 export interface Page<T> {
   content: T[];
   totalElements: number;

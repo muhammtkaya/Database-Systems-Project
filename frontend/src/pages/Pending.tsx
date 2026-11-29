@@ -1,17 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, approveExpense, listPending, rejectExpense } from '../api/client';
-import type { DecisionRequest, Expense } from '../api/types';
-
-function keyOf(e: Expense): DecisionRequest {
-  return {
-    employeeId: e.employeeId,
-    departmentId: e.departmentId,
-    vendorId: e.vendorId,
-    expenseDate: e.expenseDate,
-    amount: e.amount,
-  };
-}
 
 export default function Pending() {
   const qc = useQueryClient();
@@ -23,16 +12,16 @@ export default function Pending() {
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['pending'] });
-    qc.invalidateQueries({ queryKey: ['approved'] });
+    qc.invalidateQueries({ queryKey: ['my-expenses'] });
   };
 
   const approve = useMutation({
-    mutationFn: approveExpense,
+    mutationFn: (id: number) => approveExpense(id),
     onSuccess: () => { setMsg('✓ Onaylandı'); refresh(); },
     onError: (e) => setMsg(`✕ ${(e as ApiError).status} — ${(e as ApiError).message}`),
   });
   const reject = useMutation({
-    mutationFn: rejectExpense,
+    mutationFn: (vars: { id: number; comment?: string }) => rejectExpense(vars.id, vars.comment),
     onSuccess: () => { setMsg('✓ Reddedildi (listeden kaldırıldı)'); refresh(); },
     onError: (e) => setMsg(`✕ ${(e as ApiError).status} — ${(e as ApiError).message}`),
   });
@@ -50,26 +39,33 @@ export default function Pending() {
       <table className="grid">
         <thead>
           <tr>
-            <th>Çalışan</th><th>Dept</th><th>Satıcı</th><th>Tarih</th>
+            <th>Çalışan</th><th>Dept</th><th>Satıcı</th><th>Kategori</th><th>Tarih</th>
             <th className="right">Tutar</th><th>İşlem</th>
           </tr>
         </thead>
         <tbody>
-          {data.content.map((e, i) => (
-            <tr key={i}>
-              <td>{e.employeeFullName} <span className="muted">#{e.employeeId}</span></td>
-              <td>{e.departmentId}</td>
+          {data.content.map((e) => (
+            <tr key={e.id}>
+              <td>{e.employeeName} <span className="muted">#{e.employeeId}</span></td>
+              <td>{e.departmentName}</td>
               <td>{e.vendorName}</td>
+              <td>{e.categoryName}</td>
               <td>{e.expenseDate}</td>
-              <td className="right">{e.amount} {e.currency}</td>
+              <td className="right">{e.amount} {e.currencyName}</td>
               <td className="actions">
-                <button type="button" className="ok" disabled={busy} onClick={() => { setMsg(null); approve.mutate(keyOf(e)); }}>Onayla</button>
-                <button type="button" className="no" disabled={busy} onClick={() => { setMsg(null); reject.mutate(keyOf(e)); }}>Reddet</button>
+                <button type="button" className="ok" disabled={busy}
+                        onClick={() => { setMsg(null); approve.mutate(e.id); }}>Onayla</button>
+                <button type="button" className="no" disabled={busy}
+                        onClick={() => {
+                          setMsg(null);
+                          const comment = window.prompt('Ret nedeni (opsiyonel):') ?? undefined;
+                          reject.mutate({ id: e.id, comment });
+                        }}>Reddet</button>
               </td>
             </tr>
           ))}
           {data.content.length === 0 && (
-            <tr><td colSpan={6} className="muted center">Onay bekleyen gider yok.</td></tr>
+            <tr><td colSpan={7} className="muted center">Onay bekleyen gider yok.</td></tr>
           )}
         </tbody>
       </table>

@@ -1,7 +1,8 @@
 import type {
     ApiErrorBody,
+    Category,
     CreateExpenseRequest,
-    DecisionRequest,
+    Currency,
     Employee,
     Expense,
     Page,
@@ -65,19 +66,30 @@ async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
 // --- Uc noktalar ---
 export const getMe = () => request<Employee>('/api/employees/me');
 
+// Referans listeleri (harcama formunun select'leri icin)
 export const listVendors = () => request<Vendor[]>('/api/vendors');
+export const listCategories = () => request<Category[]>('/api/categories');
+export const listCurrencies = () => request<Currency[]>('/api/currencies');
 
 export const createExpense = (req: CreateExpenseRequest) =>
     request<Expense>('/api/expenses', { method: 'POST', body: JSON.stringify(req) });
 
+// Backend artik sayfali donuyor: Page<Expense> (content + sayfa meta verisi)
+export const listMyExpenses = (page = 0, size = 20) =>
+    request<Page<Expense>>(`/api/expenses/my?page=${page}&size=${size}`);
+
 export const listPending = (page = 0, size = 20) =>
     request<Page<Expense>>(`/api/expenses/pending?page=${page}&size=${size}`);
 
-export const listApproved = (page = 0, size = 20) =>
-    request<Page<Expense>>(`/api/expenses/approved?page=${page}&size=${size}`);
+// Onay/Ret: id URL'de, govde sadece opsiyonel { comment }
+export const approveExpense = (id: number, comment?: string) =>
+    request<Expense>(`/api/expenses/${id}/approve`, {
+        method: 'POST',
+        body: JSON.stringify({ comment }),
+    });
 
-export const approveExpense = (req: DecisionRequest) =>
-    request<void>('/api/expenses/approve', { method: 'POST', body: JSON.stringify(req) });
-
-export const rejectExpense = (req: DecisionRequest) =>
-    request<void>('/api/expenses/reject', { method: 'POST', body: JSON.stringify(req) });
+export const rejectExpense = (id: number, comment?: string) =>
+    request<Expense>(`/api/expenses/${id}/reject`, {
+        method: 'POST',
+        body: JSON.stringify({ comment }),
+    });

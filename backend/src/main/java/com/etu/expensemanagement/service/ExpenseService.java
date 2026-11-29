@@ -3,6 +3,7 @@ package com.etu.expensemanagement.service;
 import com.etu.expensemanagement.dto.request.CreateExpenseRequest;
 import com.etu.expensemanagement.dto.request.DecisionRequest;
 import com.etu.expensemanagement.dto.response.ExpenseResponse;
+import com.etu.expensemanagement.dto.response.PageResponse;
 import com.etu.expensemanagement.exception.ConflictException;
 import com.etu.expensemanagement.exception.ForbiddenException;
 import com.etu.expensemanagement.exception.NotFoundException;
@@ -62,26 +63,44 @@ public class ExpenseService {
                 .orElseThrow(() -> new IllegalStateException("Expense " + id + " vanished right after insert"));
     }
 
-    /** The current employee's own expenses, newest first. */
+    /** Default page size when the client does not ask for one. */
+    static final int DEFAULT_PAGE_SIZE = 20;
+    /** Hard cap so a client can never pull the whole table in one request. */
+    static final int MAX_PAGE_SIZE = 100;
+
+    /** The current employee's own expenses, newest first, one page at a time. */
     @Transactional(readOnly = true)
-    public List<ExpenseResponse> listMyExpenses() {
+    public PageResponse<ExpenseResponse> listMyExpenses(int page, int size) {
         Employee me = employeeService.requireCurrentEmployee();
-        return expenses.findByEmployeeId(me.employeeId());
+        return expenses.findByEmployeeId(me.employeeId(), normalizePage(page), normalizeSize(size));
     }
 
     /**
-     * Expenses awaiting this reviewer's decision. finance_admin sees the whole company;
+     * One page of expenses awaiting this reviewer's decision. finance_admin sees the whole company;
      * any other manager (role_id >= 2) sees their own department and all sub-departments.
      */
     @Transactional(readOnly = true)
-    public List<ExpenseResponse> listPendingExpenses() {
+    public PageResponse<ExpenseResponse> listPendingExpenses(int page, int size) {
         Employee me = employeeService.requireCurrentEmployee();
         employeeService.requireMinRole(me, Role.MANAGER, "Only managers can review expenses");
+        int p = normalizePage(page);
+        int s = normalizeSize(size);
         if (employeeService.isFinanceAdmin(me)) {
-            return expenses.findAllPending();
+            return expenses.findAllPending(p, s);
         }
         List<Integer> scope = departments.findSubtreeDepartmentIds(me.departmentId());
-        return expenses.findPendingByDepartmentIds(scope);
+        return expenses.findPendingByDepartmentIds(scope, p, s);
+    }
+
+    private static int normalizePage(int page) {
+        return Math.max(page, 0);
+    }
+
+    private static int normalizeSize(int size) {
+        if (size < 1) {
+            return DEFAULT_PAGE_SIZE;
+        }
+        return Math.min(size, MAX_PAGE_SIZE);
     }
 
     @Transactional

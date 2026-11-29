@@ -25,17 +25,15 @@ export default function Dashboard() {
           <h3>Gider Aç</h3>
           <p>Yeni bir harcama kaydı oluştur.</p>
         </Link>
+        <Link className="tile" to="/expenses/my">
+          <h3>Taleplerim</h3>
+          <p>Kendi giderlerin ve onay durumları.</p>
+        </Link>
         {e.manager && (
-          <>
-            <Link className="tile" to="/admin/pending">
-              <h3>Onay Bekleyen</h3>
-              <p>Departmanının onay bekleyen giderleri.</p>
-            </Link>
-            <Link className="tile" to="/admin/approved">
-              <h3>Onaylanmış</h3>
-              <p>Departmanının onaylanmış giderleri.</p>
-            </Link>
-          </>
+          <Link className="tile" to="/admin/pending">
+            <h3>Onay Bekleyen</h3>
+            <p>Departmanının onay bekleyen giderleri.</p>
+          </Link>
         )}
       </div>
     </div>
