@@ -6,6 +6,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -72,5 +73,61 @@ class ApiDatabaseIT {
     void me_forHugeId_returns401() throws Exception {
         mockMvc.perform(get("/api/employees/me").header("X-Dev-Employee-Id", "99999999999"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void categories_returnsRowsFromDatabase() throws Exception {
+        mockMvc.perform(get("/api/categories").header("X-Dev-Employee-Id", "109"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()", greaterThanOrEqualTo(8)))
+                .andExpect(jsonPath("$[0].id").exists())
+                .andExpect(jsonPath("$[0].name").exists());
+    }
+
+    @Test
+    void categories_withoutIdentity_returns401() throws Exception {
+        mockMvc.perform(get("/api/categories")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void currencies_returnsRowsFromDatabase() throws Exception {
+        mockMvc.perform(get("/api/currencies").header("X-Dev-Employee-Id", "109"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()", greaterThanOrEqualTo(3)))
+                .andExpect(jsonPath("$[0].id").exists())
+                .andExpect(jsonPath("$[0].name").exists())
+                .andExpect(jsonPath("$[0].decimalName").exists());
+    }
+
+    @Test
+    void departments_returnsAllRowsFromDatabase() throws Exception {
+        mockMvc.perform(get("/api/departments").header("X-Dev-Employee-Id", "109"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()", greaterThanOrEqualTo(5)))
+                .andExpect(jsonPath("$[0].id").exists())
+                .andExpect(jsonPath("$[0].name").exists());
+    }
+
+    @Test
+    void departmentsMyScope_forAdminInDept2_returnsOwnAndSubDepartments() throws Exception {
+        mockMvc.perform(get("/api/departments/my-scope").header("X-Dev-Employee-Id", "102"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[*].id", containsInAnyOrder(2, 5)));
+    }
+
+    @Test
+    void departmentsMyScope_forFinanceAdmin_returnsAllDepartments() throws Exception {
+        mockMvc.perform(get("/api/departments/my-scope").header("X-Dev-Employee-Id", "101"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()", greaterThanOrEqualTo(5)));
+    }
+
+    @Test
+    void departmentsMyScope_forLeafEmployee_returnsOnlyOwnDepartment() throws Exception {
+        mockMvc.perform(get("/api/departments/my-scope").header("X-Dev-Employee-Id", "109"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(5));
     }
 }

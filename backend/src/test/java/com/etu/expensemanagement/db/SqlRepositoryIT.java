@@ -1,6 +1,9 @@
 package com.etu.expensemanagement.db;
 
+import com.etu.expensemanagement.model.Department;
 import com.etu.expensemanagement.model.Employee;
+import com.etu.expensemanagement.repository.CategoryRepository;
+import com.etu.expensemanagement.repository.CurrencyRepository;
 import com.etu.expensemanagement.repository.DepartmentRepository;
 import com.etu.expensemanagement.repository.EmployeeRepository;
 import com.etu.expensemanagement.repository.VendorRepository;
@@ -22,6 +25,10 @@ class SqlRepositoryIT {
     DepartmentRepository departments;
     @Autowired
     VendorRepository vendors;
+    @Autowired
+    CategoryRepository categories;
+    @Autowired
+    CurrencyRepository currencies;
 
     @Test
     void vendorsAreReadFromDatabase() {
@@ -32,11 +39,43 @@ class SqlRepositoryIT {
     }
 
     @Test
+    void categoriesAreReadFromDatabase() {
+        var all = categories.findAllOrderByName();
+        assertThat(all).hasSizeGreaterThanOrEqualTo(8);
+        List<String> names = all.stream().map(c -> c.name()).toList();
+        assertThat(names).doesNotHaveDuplicates().allSatisfy(n -> assertThat(n).isNotBlank());
+    }
+
+    @Test
+    void currenciesAreReadFromDatabase() {
+        var all = currencies.findAllOrderById();
+        assertThat(all).hasSizeGreaterThanOrEqualTo(3);
+        assertThat(all).allSatisfy(c -> {
+            assertThat(c.name()).isNotBlank();
+            assertThat(c.decimalName()).isNotBlank();
+        });
+    }
+
+    @Test
     void departmentIsReadWithParent() {
         var d = departments.findById(5).orElseThrow();
         assertThat(d.name()).isNotBlank();
         assertThat(d.superDepartmentId()).isEqualTo(2);
         assertThat(departments.findById(1).orElseThrow().superDepartmentId()).isNull();
+    }
+
+    @Test
+    void departmentsAllAndRecursiveSubtree() {
+        assertThat(departments.findAllOrderByName()).hasSizeGreaterThanOrEqualTo(5);
+
+        assertThat(departments.findSubtreeDepartmentIds(2)).containsExactly(2, 5);
+        assertThat(departments.findSubtreeDepartments(2))
+                .extracting(Department::departmentId)
+                .containsExactlyInAnyOrder(2, 5);
+
+        assertThat(departments.findSubtreeDepartments(5))
+                .extracting(Department::departmentId)
+                .containsExactly(5);
     }
 
     @Test
