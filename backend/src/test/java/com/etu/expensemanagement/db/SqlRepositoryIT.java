@@ -16,9 +16,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 class SqlRepositoryIT {
 
-    @Autowired EmployeeRepository employees;
-    @Autowired DepartmentRepository departments;
-    @Autowired VendorRepository vendors;
+    @Autowired
+    EmployeeRepository employees;
+    @Autowired
+    DepartmentRepository departments;
+    @Autowired
+    VendorRepository vendors;
 
     @Test
     void vendorsAreReadFromDatabase() {
@@ -32,8 +35,8 @@ class SqlRepositoryIT {
     void departmentIsReadWithParent() {
         var d = departments.findById(5).orElseThrow();
         assertThat(d.name()).isNotBlank();
-        assertThat(d.superNo()).isEqualTo(2);
-        assertThat(departments.findById(1).orElseThrow().superNo()).isNull();
+        assertThat(d.superDepartmentId()).isEqualTo(2);
+        assertThat(departments.findById(1).orElseThrow().superDepartmentId()).isNull();
     }
 
     @Test
