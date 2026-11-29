@@ -42,7 +42,7 @@ class ReferenceDataServiceTest {
 
     @BeforeEach
     void setUp() {
-        categoryService = new CategoryService(categoryRepository);
+        categoryService = new CategoryService(categoryRepository, employeeService);
         currencyService = new CurrencyService(currencyRepository);
         departmentService = new DepartmentService(departmentRepository, employeeService);
     }
