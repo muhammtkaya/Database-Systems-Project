@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { getMe } from '../api/client';
+import { isAdmin, isFinanceAdmin, isManager } from '../api/roles';
 
 export default function Dashboard() {
   const me = useQuery({ queryKey: ['me'], queryFn: getMe });
@@ -14,9 +15,10 @@ export default function Dashboard() {
       <h2>Panel</h2>
       <div className="card">
         <div className="kv"><span>Ad Soyad</span><b>{e.firstName} {e.lastName}</b></div>
-        <div className="kv"><span>Çalışan No</span><b>{e.id}</b></div>
+        <div className="kv"><span>Çalışan ID</span><b>{e.id}</b></div>
+        <div className="kv"><span>E-posta</span><b>{e.mail ?? '—'}</b></div>
         <div className="kv"><span>Departman</span><b>{e.departmentName ?? '—'}</b></div>
-        <div className="kv"><span>Rol</span><b>{e.manager ? 'Admin (departman yöneticisi)' : 'Staff'}</b></div>
+        <div className="kv"><span>Rol</span><b>{e.roleName ?? '—'}</b></div>
         <div className="kv"><span>İşe Başlama</span><b>{e.startDate}</b></div>
       </div>
 
@@ -29,7 +31,8 @@ export default function Dashboard() {
           <h3>Taleplerim</h3>
           <p>Kendi giderlerin ve onay durumları.</p>
         </Link>
-        {e.manager && (
+
+        {isManager(e) && (
           <>
             <Link className="tile" to="/admin/pending">
               <h3>Onay Bekleyen</h3>
@@ -38,6 +41,28 @@ export default function Dashboard() {
             <Link className="tile" to="/admin/history">
               <h3>Geçmiş</h3>
               <p>Onaylanmış/ödenmiş giderler, filtreli.</p>
+            </Link>
+            <Link className="tile" to="/admin/team">
+              <h3>Takım</h3>
+              <p>Departmanındaki çalışanlar.</p>
+            </Link>
+          </>
+        )}
+        {isAdmin(e) && (
+          <Link className="tile" to="/admin/employees/new">
+            <h3>Çalışan Ekle</h3>
+            <p>Yeni çalışan kaydı oluştur.</p>
+          </Link>
+        )}
+        {isFinanceAdmin(e) && (
+          <>
+            <Link className="tile" to="/admin/categories/new">
+              <h3>Kategori Ekle</h3>
+              <p>Yeni harcama kategorisi tanımla.</p>
+            </Link>
+            <Link className="tile" to="/admin/payouts">
+              <h3>Toplu Ödeme</h3>
+              <p>Onaylı giderleri topluca öde.</p>
             </Link>
           </>
         )}

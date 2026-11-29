@@ -106,3 +106,27 @@ input, select {
 /* Geçmiş filtre çubuğu */
 .filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
 .filters label { flex: 0 0 auto; }
+
+/* Payout parti durum rozetleri */
+.badge.draft     { background: #eceff3; color: #44505c; border-color: #cbd3dc; }
+.badge.completed { background: #e3f6e5; color: #1b6b2a; border-color: #a9dcb3; }
+.badge.cancelled { background: #fde3e3; color: #a01818; border-color: #f0a9a9; }
+
+/* Aranabilir vendor seçici */
+.combo { position: relative; }
+.combo-results {
+  list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid #ccc;
+  border-radius: 8px; max-height: 200px; overflow-y: auto; background: #fff;
+}
+.combo-results li { padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.combo-results li:hover { background: #eef3fb; }
+.combo-selected { display: flex; align-items: center; gap: 10px; }
+@media (prefers-color-scheme: dark) {
+  .combo-results { background: #0f141a; border-color: #2a333d; }
+  .combo-results li:hover { background: #1b232d; }
+}
+
+/* Aranabilir vendor alanı: .form label ile aynı görünüm */
+.form .field { display: block; margin-bottom: 14px; font-size: 14px; color: var(--muted); }
+.form .field .field-label { display: block; }
+.form .field input { margin-top: 6px; }

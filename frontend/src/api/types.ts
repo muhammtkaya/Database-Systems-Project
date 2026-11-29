@@ -30,6 +30,30 @@ export interface Currency {
   decimalName: string;
 }
 
+export interface Role {
+  id: number;
+  name: string;
+  description: string | null;
+}
+
+export interface Department {
+  id: number;
+  name: string;
+  managerId: number | null;
+  superDepartmentId: number | null;
+}
+
+export interface CreateEmployeeRequest {
+  firstName: string;
+  lastName: string;
+  departmentId: number;
+  supervisorId?: number;
+  roleId: number;
+  startDate?: string;
+  mail: string;
+  password: string;
+}
+
 export type ExpenseStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID';
 
 export interface Expense {
@@ -79,6 +103,16 @@ export interface CursorPage<T> {
   content: T[];
   nextCursor: string | null;
   hasNext: boolean;
+}
+
+export type PayoutBatchStatus = 'DRAFT' | 'COMPLETED' | 'CANCELLED';
+
+export interface PayoutBatch {
+  id: number;
+  description: string;
+  status: PayoutBatchStatus;
+  paymentDate: string | null;
+  itemCount: number;
 }
 
 export interface ApiErrorBody {

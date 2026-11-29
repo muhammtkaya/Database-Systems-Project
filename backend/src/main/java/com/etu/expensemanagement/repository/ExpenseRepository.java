@@ -282,6 +282,30 @@ public class ExpenseRepository {
         return new CursorPage<>(content, nextCursor, hasNext);
     }
 
+    /** Approved expenses not yet attached to any payout batch (eligible for a new batch). */
+    public List<ExpenseResponse> findApprovedUnbatched() {
+        return jdbc.sql(RESPONSE_SELECT + """
+                 WHERE e.status = 'APPROVED' AND a.batch_id IS NULL
+                 ORDER BY e.date ASC, e.expense_id ASC
+                """)
+                .query(ExpenseRepository::mapResponse)
+                .list();
+    }
+
+    /** Marks the given expenses PAID, but only those still APPROVED. Returns how many were changed. */
+    public int markAsPaidByIds(List<Integer> expenseIds) {
+        if (expenseIds == null || expenseIds.isEmpty()) {
+            return 0;
+        }
+        return jdbc.sql("""
+                UPDATE expense_management.expense
+                SET status = 'PAID'
+                WHERE expense_id IN (:expenseIds) AND status = 'APPROVED'
+                """)
+                .param("expenseIds", expenseIds)
+                .update();
+    }
+
     /** Moves an expense to a new status. Returns the number of rows changed (0 = not found). */
     public int updateStatus(int expenseId, String status) {
         return jdbc.sql("""

@@ -1,13 +1,17 @@
 import type {
     ApiErrorBody,
     Category,
+    CreateEmployeeRequest,
     CreateExpenseRequest,
     Currency,
     CursorPage,
+    Department,
     Employee,
     Expense,
     ExpenseStatus,
     Page,
+    PayoutBatch,
+    Role,
     Vendor,
 } from './types';
 
@@ -74,6 +78,17 @@ export const listVendors = (q?: string) =>
     request<Vendor[]>(`/api/vendors${q ? `?q=${encodeURIComponent(q)}` : ''}`);
 export const listCategories = () => request<Category[]>('/api/categories');
 export const listCurrencies = () => request<Currency[]>('/api/currencies');
+export const listRoles = () => request<Role[]>('/api/roles');
+export const listDepartments = () => request<Department[]>('/api/departments');
+
+// Takım (manager/admin kapsamı) ve yönetim eklemeleri
+export const listTeam = () => request<Employee[]>('/api/employees/team');
+
+export const createEmployee = (req: CreateEmployeeRequest) =>
+    request<Employee>('/api/employees', { method: 'POST', body: JSON.stringify(req) });
+
+export const createCategory = (name: string) =>
+    request<Category>('/api/categories', { method: 'POST', body: JSON.stringify({ name }) });
 
 export const createExpense = (req: CreateExpenseRequest) =>
     request<Expense>('/api/expenses', { method: 'POST', body: JSON.stringify(req) });
@@ -120,3 +135,21 @@ export const rejectExpense = (id: number, comment?: string) =>
         method: 'POST',
         body: JSON.stringify({ comment }),
     });
+
+// Toplu ödeme (payout batch) — yalnız finance_admin
+export const listPayoutBatches = () => request<PayoutBatch[]>('/api/payout-batches');
+
+export const listEligibleExpenses = () =>
+    request<Expense[]>('/api/payout-batches/eligible-expenses');
+
+export const createPayoutBatch = (description: string, expenseIds: number[]) =>
+    request<PayoutBatch>('/api/payout-batches', {
+        method: 'POST',
+        body: JSON.stringify({ description, expenseIds }),
+    });
+
+export const completePayoutBatch = (id: number) =>
+    request<PayoutBatch>(`/api/payout-batches/${id}/complete`, { method: 'POST' });
+
+export const cancelPayoutBatch = (id: number) =>
+    request<PayoutBatch>(`/api/payout-batches/${id}/cancel`, { method: 'POST' });

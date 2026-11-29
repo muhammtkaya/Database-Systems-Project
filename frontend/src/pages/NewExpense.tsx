@@ -7,11 +7,20 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export default function NewExpense() {
   const qc = useQueryClient();
-  const vendors = useQuery({ queryKey: ['vendors'], queryFn: listVendors });
   const categories = useQuery({ queryKey: ['categories'], queryFn: listCategories });
   const currencies = useQuery({ queryKey: ['currencies'], queryFn: listCurrencies });
 
-  const [vendorId, setVendorId] = useState('');
+  // Vendor: aranabilir seçici (sunucu tarafı q filtresi + cap).
+  const [vendorQuery, setVendorQuery] = useState('');
+  const [vendorId, setVendorId] = useState<number | null>(null);
+  const [vendorName, setVendorName] = useState('');
+  const [vendorOpen, setVendorOpen] = useState(false);
+  const vendors = useQuery({
+    queryKey: ['vendors', vendorQuery],
+    queryFn: () => listVendors(vendorQuery || undefined),
+    enabled: vendorOpen,
+  });
+
   const [categoryId, setCategoryId] = useState('');
   const [currencyId, setCurrencyId] = useState('');
   const [amount, setAmount] = useState('');
@@ -28,11 +37,25 @@ export default function NewExpense() {
     },
   });
 
+  function pickVendor(id: number, name: string) {
+    setVendorId(id);
+    setVendorName(name);
+    setVendorOpen(false);
+  }
+
+  function clearVendor() {
+    setVendorId(null);
+    setVendorName('');
+    setVendorQuery('');
+    setVendorOpen(true);
+  }
+
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (vendorId == null) return;
     setOk(null);
     mutation.mutate({
-      vendorId: parseInt(vendorId, 10),
+      vendorId,
       categoryId: parseInt(categoryId, 10),
       currencyId: parseInt(currencyId, 10),
       amount: parseFloat(amount),
@@ -46,23 +69,45 @@ export default function NewExpense() {
     <div>
       <h2>Gider Aç</h2>
       <form className="card form" onSubmit={submit}>
-        <label>
-          Satıcı (Vendor)
-          <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} required>
-            <option value="" disabled>Seçiniz…</option>
-            {vendors.data?.map((v) => (
-              <option key={v.id} value={v.id}>{v.name}</option>
-            ))}
-          </select>
-        </label>
+        <div className="field">
+          <span className="field-label">Satıcı (Vendor)</span>
+          {vendorId != null ? (
+            <span className="combo-selected">
+              <b>{vendorName}</b>
+              <button type="button" onClick={clearVendor}>Değiştir</button>
+            </span>
+          ) : (
+            <div className="combo">
+              <input
+                type="text"
+                value={vendorQuery}
+                onChange={(e) => { setVendorQuery(e.target.value); setVendorOpen(true); }}
+                onFocus={() => setVendorOpen(true)}
+                placeholder="Satıcı ara…"
+              />
+              {vendorOpen && (
+                <ul className="combo-results">
+                  {vendors.isLoading && <li className="muted">Aranıyor…</li>}
+                  {vendors.data?.map((v) => (
+                    <li
+                      key={v.id}
+                      onMouseDown={(e) => { e.preventDefault(); pickVendor(v.id, v.name); }}
+                    >
+                      {v.name}
+                    </li>
+                  ))}
+                  {vendors.data?.length === 0 && <li className="muted">Eşleşen satıcı yok.</li>}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
 
         <label>
           Kategori
           <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
             <option value="" disabled>Seçiniz…</option>
-            {categories.data?.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
+            {categories.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
 
@@ -70,9 +115,7 @@ export default function NewExpense() {
           Para Birimi
           <select value={currencyId} onChange={(e) => setCurrencyId(e.target.value)} required>
             <option value="" disabled>Seçiniz…</option>
-            {currencies.data?.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
+            {currencies.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
 
@@ -88,7 +131,7 @@ export default function NewExpense() {
                  onChange={(e) => setDate(e.target.value)} required />
         </label>
 
-        <button type="submit" disabled={mutation.isPending}>
+        <button type="submit" disabled={mutation.isPending || vendorId == null}>
           {mutation.isPending ? 'Gönderiliyor…' : 'Gideri Oluştur'}
         </button>
 

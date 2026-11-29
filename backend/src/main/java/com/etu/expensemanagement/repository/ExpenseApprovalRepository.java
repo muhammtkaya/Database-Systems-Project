@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -51,5 +52,50 @@ public class ExpenseApprovalRepository {
                 .param("id", expenseId)
                 .query(ExpenseApprovalRepository::map)
                 .optional();
+    }
+
+    /**
+     * Attaches the given expenses to a payout batch. Only rows that are currently unbatched AND whose
+     * expense is APPROVED are touched, so a rejected or already-batched expense can never slip in.
+     * Returns how many rows were actually assigned (caller compares to the requested count).
+     */
+    public int assignBatchId(List<Integer> expenseIds, int batchId) {
+        if (expenseIds == null || expenseIds.isEmpty()) {
+            return 0;
+        }
+        return jdbc.sql("""
+                UPDATE expense_management.expense_approval a
+                SET batch_id = :batchId
+                FROM expense_management.expense e
+                WHERE a.expense_id = e.expense_id
+                  AND a.expense_id IN (:expenseIds)
+                  AND a.batch_id IS NULL
+                  AND e.status = 'APPROVED'
+                """)
+                .param("batchId", batchId)
+                .param("expenseIds", expenseIds)
+                .update();
+    }
+
+    /** Detaches every expense from a batch (used when a DRAFT batch is cancelled). */
+    public int clearBatchId(int batchId) {
+        return jdbc.sql("""
+                UPDATE expense_management.expense_approval
+                SET batch_id = NULL
+                WHERE batch_id = :batchId
+                """)
+                .param("batchId", batchId)
+                .update();
+    }
+
+    /** Ids of the expenses grouped by a batch. */
+    public List<Integer> findExpenseIdsByBatchId(int batchId) {
+        return jdbc.sql("""
+                SELECT expense_id FROM expense_management.expense_approval
+                WHERE batch_id = :batchId
+                """)
+                .param("batchId", batchId)
+                .query(Integer.class)
+                .list();
     }
 }

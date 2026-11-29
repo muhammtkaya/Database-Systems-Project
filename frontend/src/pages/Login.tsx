@@ -4,7 +4,8 @@ import { setEmployeeId } from '../api/client';
 
 /**
  * GECICI dev giris: gercek sifre/JWT yerine employee id girilir ve X-Dev-Employee-Id
- * olarak her istege eklenir. (Mock: Admin 101-105, Staff orn. 109)
+ * olarak her istege eklenir. (Mock roller: 101 finance_admin, 102-104 admin,
+ * 105-108 manager, 109-120 employee)
  */
 export default function Login() {
   const navigate = useNavigate();
@@ -24,20 +25,19 @@ export default function Login() {
         <h1>Harcama Yönetimi</h1>
         <p className="muted">Geçici geliştirme girişi — çalışan numaranı gir.</p>
         <label>
-          Çalışan No
+          Çalışan ID
           <input
             autoFocus
             type="number"
             min={1}
             value={id}
             onChange={(e) => setId(e.target.value)}
-            placeholder="örn. 105 (admin) veya 109 (staff)"
+            placeholder="örn. 101 (finance_admin) veya 109 (employee)"
           />
         </label>
         <button type="submit" disabled={!id.trim()}>
           Giriş
         </button>
-        <p className="hint">Admin: 101–105 · Staff: 106–120</p>
       </form>
     </div>
   );

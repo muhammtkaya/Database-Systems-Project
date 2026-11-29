@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { clearEmployeeId, getEmployeeId, getMe } from '../api/client';
+import { isAdmin, isFinanceAdmin, isManager } from '../api/roles';
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -27,10 +28,18 @@ export default function Layout() {
           <Link to="/">Panel</Link>
           <Link to="/expenses/new">Gider Aç</Link>
           <Link to="/expenses/my">Taleplerim</Link>
-          {me.data?.manager && (
+          {isManager(me.data) && (
             <>
               <Link to="/admin/pending">Onay Bekleyen</Link>
               <Link to="/admin/history">Geçmiş</Link>
+              <Link to="/admin/team">Takım</Link>
+            </>
+          )}
+          {isAdmin(me.data) && <Link to="/admin/employees/new">Çalışan Ekle</Link>}
+          {isFinanceAdmin(me.data) && (
+            <>
+              <Link to="/admin/categories/new">Kategori</Link>
+              <Link to="/admin/payouts">Toplu Ödeme</Link>
             </>
           )}
         </nav>
@@ -38,7 +47,7 @@ export default function Layout() {
           {me.data ? (
             <span>
               {me.data.firstName} {me.data.lastName}
-              {me.data.manager ? ' · Admin' : ' · Staff'}
+              {me.data.roleName ? ` · ${me.data.roleName}` : ''}
             </span>
           ) : (
             <span>#{id}</span>
