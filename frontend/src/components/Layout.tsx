@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { clearEmployeeId, getEmployeeId, getMe } from '../api/client';
+import ThemeToggle from './ThemeToggle';
 import { isAdmin, isFinanceAdmin, isManager } from '../api/roles';
 
 export default function Layout() {
@@ -44,6 +45,7 @@ export default function Layout() {
           )}
         </nav>
         <div className="user">
+          <ThemeToggle />
           {me.data ? (
             <span>
               {me.data.firstName} {me.data.lastName}
