@@ -11,6 +11,7 @@ public record EmployeeResponse(
         String departmentName,
         Integer supervisorId,
         Integer roleId,
+        String roleName,
         LocalDate startDate,
         String mail,
         boolean manager) {

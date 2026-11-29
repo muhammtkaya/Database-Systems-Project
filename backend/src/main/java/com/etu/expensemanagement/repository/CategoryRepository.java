@@ -33,4 +33,27 @@ public class CategoryRepository {
                 .query(CategoryRepository::map)
                 .list();
     }
+
+    public boolean existsByNameIgnoreCase(String name) {
+        return jdbc.sql("""
+                SELECT EXISTS (
+                    SELECT 1 FROM expense_management.category WHERE LOWER(name) = LOWER(:name)
+                )
+                """)
+                .param("name", name)
+                .query(Boolean.class)
+                .single();
+    }
+
+    /** Inserts a new category and returns its generated category_id. */
+    public int save(String name) {
+        return jdbc.sql("""
+                INSERT INTO expense_management.category (name)
+                VALUES (:name)
+                RETURNING category_id
+                """)
+                .param("name", name)
+                .query(Integer.class)
+                .single();
+    }
 }

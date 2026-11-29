@@ -9,6 +9,7 @@ import com.etu.expensemanagement.exception.NotFoundException;
 import com.etu.expensemanagement.model.Employee;
 import com.etu.expensemanagement.model.Expense;
 import com.etu.expensemanagement.model.ExpenseApproval;
+import com.etu.expensemanagement.model.Role;
 import com.etu.expensemanagement.repository.DepartmentRepository;
 import com.etu.expensemanagement.repository.ExpenseApprovalRepository;
 import com.etu.expensemanagement.repository.ExpenseRepository;
@@ -23,20 +24,15 @@ import java.util.List;
 @Service
 public class ExpenseService {
 
-    /** role_id >= 2 (manager, admin, finance_admin) may review expenses. */
-    private static final int MANAGER_ROLE = 2;
-    /** role_id == 4 (finance_admin) sees and reviews the whole company. */
-    private static final int FINANCE_ADMIN_ROLE = 4;
-
     private final EmployeeService employeeService;
     private final ExpenseRepository expenses;
     private final ExpenseApprovalRepository approvals;
     private final DepartmentRepository departments;
 
     public ExpenseService(EmployeeService employeeService,
-                          ExpenseRepository expenses,
-                          ExpenseApprovalRepository approvals,
-                          DepartmentRepository departments) {
+            ExpenseRepository expenses,
+            ExpenseApprovalRepository approvals,
+            DepartmentRepository departments) {
         this.employeeService = employeeService;
         this.expenses = expenses;
         this.approvals = approvals;
@@ -80,8 +76,8 @@ public class ExpenseService {
     @Transactional(readOnly = true)
     public List<ExpenseResponse> listPendingExpenses() {
         Employee me = employeeService.requireCurrentEmployee();
-        requireManager(me);
-        if (isFinanceAdmin(me)) {
+        employeeService.requireMinRole(me, Role.MANAGER, "Only managers can review expenses");
+        if (employeeService.isFinanceAdmin(me)) {
             return expenses.findAllPending();
         }
         List<Integer> scope = departments.findSubtreeDepartmentIds(me.departmentId());
@@ -104,7 +100,7 @@ public class ExpenseService {
      */
     private ExpenseResponse decide(int expenseId, DecisionRequest decision, String newStatus) {
         Employee me = employeeService.requireCurrentEmployee();
-        requireManager(me);
+        employeeService.requireMinRole(me, Role.MANAGER, "Only managers can review expenses");
 
         Expense expense = expenses.findById(expenseId)
                 .orElseThrow(() -> new NotFoundException("Expense " + expenseId + " not found"));
@@ -115,6 +111,12 @@ public class ExpenseService {
         if (me.employeeId().equals(expense.employeeId())) {
             throw new ForbiddenException("You cannot review your own expense");
         }
+        if (!employeeService.isFinanceAdmin(me)) {
+            List<Integer> scope = departments.findSubtreeDepartmentIds(me.departmentId());
+            if (!scope.contains(expense.departmentId())) {
+                throw new ForbiddenException("You can only review expenses within your department scope");
+            }
+        }
 
         expenses.updateStatus(expenseId, newStatus);
         String note = decision == null ? null : decision.comment();
@@ -122,15 +124,5 @@ public class ExpenseService {
 
         return expenses.findResponseById(expenseId)
                 .orElseThrow(() -> new IllegalStateException("Expense " + expenseId + " vanished during review"));
-    }
-
-    private void requireManager(Employee employee) {
-        if (employee.roleId() == null || employee.roleId() < MANAGER_ROLE) {
-            throw new ForbiddenException("Only managers can review expenses");
-        }
-    }
-
-    private boolean isFinanceAdmin(Employee employee) {
-        return employee.roleId() != null && employee.roleId() == FINANCE_ADMIN_ROLE;
     }
 }
