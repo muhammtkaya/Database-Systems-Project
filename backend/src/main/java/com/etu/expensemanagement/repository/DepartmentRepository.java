@@ -38,6 +38,17 @@ public class DepartmentRepository {
                 .optional();
     }
 
+    /** Used by: GET /api/departments. */
+    public List<Department> findAllOrderByName() {
+        return jdbc.sql("""
+                SELECT department_id, name, manager_id, super_department_id
+                FROM expense_management.department
+                ORDER BY name
+                """)
+                .query(DepartmentRepository::map)
+                .list();
+    }
+
     /** Returns the given department and all of its descendant departments recursively. */
     public List<Integer> findSubtreeDepartmentIds(int rootDepartmentId) {
         return jdbc.sql("""
@@ -56,6 +67,27 @@ public class DepartmentRepository {
                 """)
                 .param("rootId", rootDepartmentId)
                 .query(Integer.class)
+                .list();
+    }
+
+    /** Returns full Department rows for the given department and all of its sub-departments. */
+    public List<Department> findSubtreeDepartments(int rootDepartmentId) {
+        return jdbc.sql("""
+                WITH RECURSIVE dept_tree AS (
+                    SELECT department_id, name, manager_id, super_department_id
+                    FROM expense_management.department
+                    WHERE department_id = :rootId
+                    UNION ALL
+                    SELECT d.department_id, d.name, d.manager_id, d.super_department_id
+                    FROM expense_management.department d
+                    JOIN dept_tree dt ON d.super_department_id = dt.department_id
+                )
+                SELECT department_id, name, manager_id, super_department_id
+                FROM dept_tree
+                ORDER BY name
+                """)
+                .param("rootId", rootDepartmentId)
+                .query(DepartmentRepository::map)
                 .list();
     }
 }
