@@ -32,21 +32,21 @@ class CreateEmployeeRequestValidationTest {
     @Test
     void validRequest_hasNoViolations() {
         var req = new CreateEmployeeRequest(
-                "Ali", "Yılmaz", 5, 105, 1, LocalDate.of(2026, 11, 1), "ali@sirket.com", "secret123");
+                "Ali", "Yılmaz", 5, 1, LocalDate.of(2026, 11, 1), "ali@sirket.com", "secret123");
         assertThat(validator.validate(req)).isEmpty();
     }
 
     @Test
     void invalidEmailAndShortPassword_areRejected() {
         var req = new CreateEmployeeRequest(
-                "Ali", "Yılmaz", 5, null, 1, null, "not-an-email", "123");
+                "Ali", "Yılmaz", 5, 1, null, "not-an-email", "123");
         assertThat(invalidFields(req)).containsExactlyInAnyOrder("mail", "password");
     }
 
     @Test
     void missingRequiredFields_areRejected() {
         var req = new CreateEmployeeRequest(
-                " ", "", null, null, null, null, "", "");
+                " ", "", null, null, null, "", "");
         assertThat(invalidFields(req))
                 .containsExactlyInAnyOrder("firstName", "lastName", "departmentId", "roleId", "mail", "password");
     }

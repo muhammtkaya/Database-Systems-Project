@@ -11,34 +11,53 @@ import type {
     ExpenseStatus,
     Page,
     PayoutBatch,
+    ReportGranularity,
     Role,
+    SpendingReportResponse,
     Vendor,
 } from './types';
 
 const BASE = 'http://localhost:8080';
-const ID_KEY = 'devEmployeeId';
+const TOKEN_KEY = 'authToken';
 
-// --- Gecici "dev kimlik" (gercek login/JWT sonraki faz) ---
-export function getEmployeeId(): string | null {
+// --- JWT oturum belirteci (POST /api/auth/login ile alınır) ---
+export function getToken(): string | null {
     try {
-        return localStorage.getItem(ID_KEY);
+        return localStorage.getItem(TOKEN_KEY);
     } catch {
         return null;
     }
 }
-export function setEmployeeId(id: string) {
+function setToken(token: string) {
     try {
-        localStorage.setItem(ID_KEY, id);
+        localStorage.setItem(TOKEN_KEY, token);
     } catch {
         /* localStorage yoksa yok say */
     }
 }
-export function clearEmployeeId() {
+export function clearToken() {
     try {
-        localStorage.removeItem(ID_KEY);
+        localStorage.removeItem(TOKEN_KEY);
     } catch {
         /* yok say */
     }
+}
+
+export interface LoginResponse {
+    token: string;
+    tokenType: string;
+    expiresInSeconds: number;
+    employeeId: number;
+}
+
+/** Mail + şifre ile giriş; dönen JWT saklanır ve sonraki isteklere eklenir. */
+export async function login(mail: string, password: string): Promise<LoginResponse> {
+    const res = await request<LoginResponse>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ mail, password }),
+    });
+    setToken(res.token);
+    return res;
 }
 
 export class ApiError extends Error {
@@ -53,8 +72,8 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
     const headers: Record<string, string> = { ...(opts.headers as Record<string, string>) };
-    const id = getEmployeeId();
-    if (id) headers['X-Dev-Employee-Id'] = id; // her istekte dev kimligi
+    const token = getToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`; // her istekte JWT
     if (opts.body) headers['Content-Type'] = 'application/json';
 
     const res = await fetch(BASE + path, { ...opts, headers });
@@ -62,6 +81,7 @@ async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
     const data = text ? JSON.parse(text) : null;
 
     if (!res.ok) {
+        if (res.status === 401) clearToken(); // süresi geçmiş/geçersiz belirteci temizle
         const body = data as ApiErrorBody | null;
         const msg = body?.message || res.statusText || `HTTP ${res.status}`;
         throw new ApiError(res.status, msg, body);
@@ -153,3 +173,41 @@ export const completePayoutBatch = (id: number) =>
 
 export const cancelPayoutBatch = (id: number) =>
     request<PayoutBatch>(`/api/payout-batches/${id}/cancel`, { method: 'POST' });
+
+// --- Raporlar ---
+// Tum parametreler opsiyonel. from/to: dahil gunler (varsayilan son 12 ay).
+// granularity varsayilani month, status varsayilani APPROVED+PAID.
+export interface ReportParams {
+    from?: string;        // ISO date (dahil)
+    to?: string;          // ISO date (dahil)
+    granularity?: ReportGranularity;
+    status?: ExpenseStatus;
+    currencyId?: number;
+    vendorId?: number;
+    departmentId?: number; // yalniz /department
+}
+
+function reportQuery(p: ReportParams): string {
+    const qs = new URLSearchParams();
+    if (p.from) qs.set('from', p.from);
+    if (p.to) qs.set('to', p.to);
+    if (p.granularity) qs.set('granularity', p.granularity);
+    if (p.status) qs.set('status', p.status);
+    if (p.currencyId != null) qs.set('currencyId', String(p.currencyId));
+    if (p.vendorId != null) qs.set('vendorId', String(p.vendorId));
+    if (p.departmentId != null) qs.set('departmentId', String(p.departmentId));
+    const q = qs.toString();
+    return q ? `?${q}` : '';
+}
+
+// Kendi harcama raporum (herkes)
+export const getMyReport = (p: ReportParams = {}) =>
+    request<SpendingReportResponse>(`/api/reports/me${reportQuery(p)}`);
+
+// Departman (+ alt departmanlar) raporu — manager ve ustu
+export const getDepartmentReport = (p: ReportParams = {}) =>
+    request<SpendingReportResponse>(`/api/reports/department${reportQuery(p)}`);
+
+// Sirket geneli raporu — yalniz finance_admin
+export const getCompanyReport = (p: ReportParams = {}) =>
+    request<SpendingReportResponse>(`/api/reports/company${reportQuery(p)}`);

@@ -14,6 +14,7 @@ import com.etu.expensemanagement.repository.DepartmentRepository;
 import com.etu.expensemanagement.repository.EmployeeRepository;
 import com.etu.expensemanagement.repository.RoleRepository;
 import com.etu.expensemanagement.security.CurrentUser;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,13 +29,15 @@ public class EmployeeService {
     private final EmployeeRepository employees;
     private final DepartmentRepository departments;
     private final RoleRepository roles;
+    private final PasswordEncoder passwordEncoder;
 
     public EmployeeService(CurrentUser currentUser, EmployeeRepository employees, DepartmentRepository departments,
-            RoleRepository roles) {
+            RoleRepository roles, PasswordEncoder passwordEncoder) {
         this.currentUser = currentUser;
         this.employees = employees;
         this.departments = departments;
         this.roles = roles;
+        this.passwordEncoder = passwordEncoder;
     }
 
     /**
@@ -105,9 +108,16 @@ public class EmployeeService {
         Role targetRole = roles.findById(request.roleId())
                 .orElseThrow(() -> new BadRequestException("Unknown roleId: " + request.roleId()));
 
-        if (request.supervisorId() != null && employees.findById(request.supervisorId()).isEmpty()) {
-            throw new NotFoundException("Supervisor " + request.supervisorId() + " not found");
+        // A department has exactly one manager (department.manager_id). If it already has one, a new
+        // manager cannot be added to it; the existing manager must first be moved or demoted.
+        if (targetRole.roleId() == Role.MANAGER && targetDept.managerId() != null) {
+            throw new ConflictException(
+                    "Department " + targetDept.departmentId() + " already has a manager; a new manager cannot be added");
         }
+
+        // The supervisor is not entered by hand: a new employee reports to their department's manager
+        // (department.manager_id). A manager-less department's first employee simply has no supervisor.
+        Integer superId = targetDept.managerId();
 
         String normalizedMail = request.mail().trim().toLowerCase(Locale.ROOT);
         if (employees.existsByMailIgnoreCase(normalizedMail)) {
@@ -120,11 +130,11 @@ public class EmployeeService {
                 request.firstName().trim(),
                 request.lastName().trim(),
                 targetDept.departmentId(),
-                request.supervisorId(),
+                superId,
                 targetRole.roleId(),
                 startDate,
                 normalizedMail,
-                request.password()); // TODO: hash with BCrypt when real login/auth phase is added
+                passwordEncoder.encode(request.password()));
 
         int newId = employees.save(toSave);
 

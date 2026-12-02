@@ -16,8 +16,6 @@ public record CreateEmployeeRequest(
 
         @NotNull(message = "departmentId is required") Integer departmentId,
 
-        Integer supervisorId,
-
         @NotNull(message = "roleId is required") Integer roleId,
 
         LocalDate startDate,

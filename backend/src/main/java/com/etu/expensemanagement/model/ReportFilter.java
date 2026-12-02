@@ -12,5 +12,6 @@ public record ReportFilter(
         OffsetDateTime fromInclusive,
         OffsetDateTime toExclusive,
         Integer currencyId,          // optional (null = all currencies)
+        Integer vendorId,            // optional (null = all vendors)
         String truncUnit) {          // day | week | month | quarter | year
 }

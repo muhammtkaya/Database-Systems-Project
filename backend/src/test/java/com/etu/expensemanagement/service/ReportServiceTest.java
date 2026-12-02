@@ -40,7 +40,7 @@ class ReportServiceTest {
     }
 
     private static ReportQuery query(String granularity, String status, Integer departmentId) {
-        return new ReportQuery(null, null, granularity, status, null, departmentId);
+        return new ReportQuery(null, null, granularity, status, null, departmentId, null);
     }
 
     @Test
@@ -80,7 +80,7 @@ class ReportServiceTest {
     @Test
     void fromAfterTo_isRejected() {
         when(employeeService.requireCurrentEmployee()).thenReturn(employee(7, Role.EMPLOYEE, 5));
-        ReportQuery q = new ReportQuery(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 4, 1), null, null, null, null);
+        ReportQuery q = new ReportQuery(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 4, 1), null, null, null, null, null);
         assertThatThrownBy(() -> service.getMyReport(q)).isInstanceOf(BadRequestException.class);
     }
 

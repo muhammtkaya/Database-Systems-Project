@@ -316,6 +316,14 @@ public class ExpenseRepository {
      * Approved expenses not yet attached to any payout batch (eligible for a new
      * batch).
      */
+    /**
+     * Oldest eligible expenses first, capped so the payout screen stays fast. On a large data set
+     * there can be tens of thousands of APPROVED, unbatched expenses; sending them all forces an
+     * on-disk sort in the database and a huge payload in the browser. A finance admin builds one
+     * batch from the oldest items, so the newest ones below the cap can wait for the next batch.
+     */
+    private static final int ELIGIBLE_PAYOUT_LIMIT = 500;
+
     public List<ExpenseResponse> findApprovedUnbatched() {
         return jdbc.sql("""
                 SELECT expense_id, employee_id, first_name, last_name,
@@ -326,7 +334,9 @@ public class ExpenseRepository {
                        date, price, status, decision_note
                 FROM expense_management.v_eligible_payout_expense
                 ORDER BY date ASC, expense_id ASC
+                LIMIT :limit
                 """)
+                .param("limit", ELIGIBLE_PAYOUT_LIMIT)
                 .query(ExpenseRepository::mapResponse)
                 .list();
     }

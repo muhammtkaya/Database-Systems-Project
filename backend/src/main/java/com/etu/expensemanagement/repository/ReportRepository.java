@@ -83,6 +83,10 @@ public class ReportRepository {
             where.append(" AND e.currency_id = :currencyId");
             params.put("currencyId", f.currencyId());
         }
+        if (f.vendorId() != null) {
+            where.append(" AND e.vendor_id = :vendorId");
+            params.put("vendorId", f.vendorId());
+        }
         return new Scoped(cte, where.toString(), params);
     }
 

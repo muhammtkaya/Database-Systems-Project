@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { clearEmployeeId, getEmployeeId, getMe } from '../api/client';
+import { clearToken, getToken, getMe } from '../api/client';
 import ThemeToggle from './ThemeToggle';
 import { isAdmin, isFinanceAdmin, isManager } from '../api/roles';
 
@@ -8,15 +8,15 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
-  const id = getEmployeeId();
+  const token = getToken();
 
-  // Dev kimlik yoksa login'e yonlendir (gercek auth guard'inin gecici karsiligi)
-  const me = useQuery({ queryKey: ['me'], queryFn: getMe, enabled: !!id });
+  // Belirteç yoksa login'e yönlendir (auth guard)
+  const me = useQuery({ queryKey: ['me'], queryFn: getMe, enabled: !!token });
 
-  if (!id) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!token) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 
   function logout() {
-    clearEmployeeId();
+    clearToken();
     qc.clear(); // onceki kullanicinin cache'i kalmasin
     navigate('/login', { replace: true });
   }
@@ -29,6 +29,7 @@ export default function Layout() {
           <Link to="/">Panel</Link>
           <Link to="/expenses/new">Gider Aç</Link>
           <Link to="/expenses/my">Taleplerim</Link>
+          <Link to="/reports">Raporlar</Link>
           {isManager(me.data) && (
             <>
               <Link to="/admin/pending">Onay Bekleyen</Link>
@@ -52,7 +53,7 @@ export default function Layout() {
               {me.data.roleName ? ` · ${me.data.roleName}` : ''}
             </span>
           ) : (
-            <span>#{id}</span>
+            <span className="muted">…</span>
           )}
           <button type="button" onClick={logout}>Çıkış</button>
         </div>

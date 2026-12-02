@@ -21,8 +21,10 @@ import com.etu.expensemanagement.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -52,6 +54,8 @@ class RoleAuthorizationServiceTest {
     ExpenseRepository expenseRepository;
     @Mock
     ExpenseApprovalRepository approvalRepository;
+    @Mock
+    PasswordEncoder passwordEncoder;
 
     EmployeeService employeeService;
     CategoryService categoryService;
@@ -72,7 +76,8 @@ class RoleAuthorizationServiceTest {
 
     @BeforeEach
     void setUp() {
-        employeeService = new EmployeeService(currentUser, employeeRepository, departmentRepository, roleRepository);
+        employeeService = new EmployeeService(currentUser, employeeRepository, departmentRepository, roleRepository,
+                passwordEncoder);
         categoryService = new CategoryService(categoryRepository, employeeService);
         expenseService = new ExpenseService(employeeService, expenseRepository, approvalRepository,
                 departmentRepository);
@@ -86,7 +91,7 @@ class RoleAuthorizationServiceTest {
     @Test
     void createEmployee_byManager_isForbidden() {
         actAs(MANAGER);
-        var req = new CreateEmployeeRequest("Ali", "Veli", 5, 105, Role.EMPLOYEE, null, "ali@sirket.com", "secret123");
+        var req = new CreateEmployeeRequest("Ali", "Veli", 5, Role.EMPLOYEE, null, "ali@sirket.com", "secret123");
 
         assertThatThrownBy(() -> employeeService.createEmployee(req))
                 .isInstanceOf(ForbiddenException.class);
@@ -98,7 +103,7 @@ class RoleAuthorizationServiceTest {
         when(departmentRepository.findById(3)).thenReturn(Optional.of(new Department(3, "Finans", 103, 1)));
         when(departmentRepository.findSubtreeDepartmentIds(2)).thenReturn(List.of(2, 5));
 
-        var req = new CreateEmployeeRequest("Ali", "Veli", 3, 103, Role.EMPLOYEE, null, "ali@sirket.com", "secret123");
+        var req = new CreateEmployeeRequest("Ali", "Veli", 3, Role.EMPLOYEE, null, "ali@sirket.com", "secret123");
 
         assertThatThrownBy(() -> employeeService.createEmployee(req))
                 .isInstanceOf(ForbiddenException.class)
@@ -111,7 +116,7 @@ class RoleAuthorizationServiceTest {
         when(departmentRepository.findById(5)).thenReturn(Optional.of(new Department(5, "Yazılım", 105, 2)));
         when(departmentRepository.findSubtreeDepartmentIds(2)).thenReturn(List.of(2, 5));
 
-        var req = new CreateEmployeeRequest("Ali", "Veli", 5, 102, Role.FINANCE_ADMIN, null, "ali@sirket.com",
+        var req = new CreateEmployeeRequest("Ali", "Veli", 5, Role.FINANCE_ADMIN, null, "ali@sirket.com",
                 "secret123");
 
         assertThatThrownBy(() -> employeeService.createEmployee(req))
@@ -124,18 +129,17 @@ class RoleAuthorizationServiceTest {
         actAs(DEPT_ADMIN);
         var dept5 = new Department(5, "Yazılım Geliştirme", 105, 2);
         var empRole = new Role(Role.EMPLOYEE, "employee", "desc");
-        var saved = new Employee(121, "Ali", "Veli", 5, 105, Role.EMPLOYEE,
-                LocalDate.of(2026, 11, 29), "ali.veli@sirket.com", "secret123");
+        var created = new EmployeeResponse(121, "Ali", "Veli", 5, "Yazılım Geliştirme", 105,
+                Role.EMPLOYEE, "employee", LocalDate.of(2026, 11, 29), "ali.veli@sirket.com", false);
 
         when(departmentRepository.findById(5)).thenReturn(Optional.of(dept5));
         when(departmentRepository.findSubtreeDepartmentIds(2)).thenReturn(List.of(2, 5));
         when(roleRepository.findById(Role.EMPLOYEE)).thenReturn(Optional.of(empRole));
-        when(employeeRepository.findById(105)).thenReturn(Optional.of(MANAGER));
         when(employeeRepository.existsByMailIgnoreCase("ali.veli@sirket.com")).thenReturn(false);
         when(employeeRepository.save(any(Employee.class))).thenReturn(121);
-        when(employeeRepository.findById(121)).thenReturn(Optional.of(saved));
+        when(employeeRepository.findDirectoryById(121)).thenReturn(Optional.of(created));
 
-        var req = new CreateEmployeeRequest(" Ali ", " Veli ", 5, 105, Role.EMPLOYEE,
+        var req = new CreateEmployeeRequest(" Ali ", " Veli ", 5, Role.EMPLOYEE,
                 LocalDate.of(2026, 11, 29), "  ALI.VELI@sirket.com ", "secret123");
 
         EmployeeResponse res = employeeService.createEmployee(req);
@@ -144,6 +148,11 @@ class RoleAuthorizationServiceTest {
         assertThat(res.mail()).isEqualTo("ali.veli@sirket.com");
         assertThat(res.roleName()).isEqualTo("employee");
         assertThat(res.manager()).isFalse();
+
+        // super_id is derived from the target department's manager, not from the request
+        ArgumentCaptor<Employee> captor = ArgumentCaptor.forClass(Employee.class);
+        verify(employeeRepository).save(captor.capture());
+        assertThat(captor.getValue().superId()).isEqualTo(105);
     }
 
     @Test
@@ -154,7 +163,7 @@ class RoleAuthorizationServiceTest {
                 .thenReturn(Optional.of(new Role(Role.EMPLOYEE, "employee", "desc")));
         when(employeeRepository.existsByMailIgnoreCase("emre@sirket.com")).thenReturn(true);
 
-        var req = new CreateEmployeeRequest("Emre", "Yeni", 5, null, Role.EMPLOYEE, null, "EMRE@sirket.com",
+        var req = new CreateEmployeeRequest("Emre", "Yeni", 5, Role.EMPLOYEE, null, "EMRE@sirket.com",
                 "secret123");
 
         assertThatThrownBy(() -> employeeService.createEmployee(req))

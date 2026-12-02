@@ -13,5 +13,6 @@ public record ReportQuery(
         String granularity,
         String status,
         Integer currencyId,
-        Integer departmentId) {
+        Integer departmentId,
+        Integer vendorId) {
 }

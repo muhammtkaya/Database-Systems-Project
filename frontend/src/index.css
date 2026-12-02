@@ -236,6 +236,21 @@ input, select {
 .badge.completed { background: var(--approved-bg); color: var(--approved-ink); border-color: var(--approved-line); }
 .badge.cancelled { background: var(--rejected-bg); color: var(--rejected-ink); border-color: var(--rejected-line); }
 
+/* Raporlar */
+.report-section { margin-top: 28px; }
+.report-section h3 { margin: 0 0 10px; }
+.summary-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 12px 0; }
+.summary-tile {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; box-shadow: var(--shadow);
+}
+.summary-tile .label { color: var(--muted); font-size: 13px; }
+.summary-tile .value { font-family: var(--head); font-weight: var(--head-weight); font-size: 22px; margin-top: 4px; }
+.summary-tile .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.bar-cell { min-width: 140px; }
+.bar-track { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; height: 10px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--brand); border-radius: 999px; }
+
 /* Aranabilir vendor seçici */
 .combo { position: relative; }
 .combo-results {

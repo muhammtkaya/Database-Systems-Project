@@ -9,6 +9,7 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import NewExpense from './pages/NewExpense';
 import MyExpenses from './pages/MyExpenses';
+import Reports from './pages/Reports';
 import Pending from './pages/Pending';
 import History from './pages/History';
 import Team from './pages/Team';
@@ -30,6 +31,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/" element={<Dashboard />} />
             <Route path="/expenses/new" element={<NewExpense />} />
             <Route path="/expenses/my" element={<MyExpenses />} />
+            <Route path="/reports" element={<Reports />} />
             <Route path="/admin/pending" element={<Pending />} />
             <Route path="/admin/history" element={<History />} />
             <Route path="/admin/team" element={<Team />} />

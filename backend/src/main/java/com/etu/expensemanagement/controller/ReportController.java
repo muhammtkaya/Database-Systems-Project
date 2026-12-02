@@ -28,8 +28,9 @@ public class ReportController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) String granularity,
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) Integer currencyId) {
-        return reportService.getMyReport(new ReportQuery(from, to, granularity, status, currencyId, null));
+            @RequestParam(required = false) Integer currencyId,
+            @RequestParam(required = false) Integer vendorId) {
+        return reportService.getMyReport(new ReportQuery(from, to, granularity, status, currencyId, null, vendorId));
     }
 
     /** A department (default: the caller's own) and its sub-departments. Manager or higher. */
@@ -40,9 +41,10 @@ public class ReportController {
             @RequestParam(required = false) String granularity,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Integer currencyId,
-            @RequestParam(required = false) Integer departmentId) {
+            @RequestParam(required = false) Integer departmentId,
+            @RequestParam(required = false) Integer vendorId) {
         return reportService.getDepartmentReport(
-                new ReportQuery(from, to, granularity, status, currencyId, departmentId));
+                new ReportQuery(from, to, granularity, status, currencyId, departmentId, vendorId));
     }
 
     /** The whole company. finance_admin only. */
@@ -52,7 +54,8 @@ public class ReportController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) String granularity,
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) Integer currencyId) {
-        return reportService.getCompanyReport(new ReportQuery(from, to, granularity, status, currencyId, null));
+            @RequestParam(required = false) Integer currencyId,
+            @RequestParam(required = false) Integer vendorId) {
+        return reportService.getCompanyReport(new ReportQuery(from, to, granularity, status, currencyId, null, vendorId));
     }
 }

@@ -109,7 +109,7 @@ public class ReportService {
                 w.from().atStartOfDay(ZONE).toOffsetDateTime(),
                 // 'to' is an inclusive day, so the exclusive upper bound is the start of the next day
                 w.to().plusDays(1).atStartOfDay(ZONE).toOffsetDateTime(),
-                q.currencyId(), w.unit());
+                q.currencyId(), q.vendorId(), w.unit());
     }
 
     /** The validated, defaulted request parameters. */

@@ -47,7 +47,6 @@ export interface CreateEmployeeRequest {
   firstName: string;
   lastName: string;
   departmentId: number;
-  supervisorId?: number;
   roleId: number;
   startDate?: string;
   mail: string;
@@ -113,6 +112,67 @@ export interface PayoutBatch {
   status: PayoutBatchStatus;
   paymentDate: string | null;
   itemCount: number;
+}
+
+// --- Raporlar (com.etu.expensemanagement.dto.response) ---
+// Tutarlar hicbir zaman para birimleri arasinda toplanmaz: her liste para birimi basina bir satir tasir.
+export type ReportScope = 'ME' | 'DEPARTMENT' | 'COMPANY';
+export type ReportGranularity = 'day' | 'week' | 'month' | 'quarter' | 'year';
+
+export interface CurrencyTotal {
+  currencyId: number;
+  currencyName: string;
+  total: number;
+  expenseCount: number;
+}
+
+export interface TimeSeriesPoint {
+  periodStart: string; // ISO date (donemin ilk gunu)
+  currencyId: number;
+  currencyName: string;
+  total: number;
+  expenseCount: number;
+}
+
+export interface CategoryTotal {
+  categoryId: number;
+  categoryName: string;
+  currencyId: number;
+  currencyName: string;
+  total: number;
+  expenseCount: number;
+}
+
+export interface DepartmentTotal {
+  departmentId: number;
+  departmentName: string;
+  currencyId: number;
+  currencyName: string;
+  total: number;
+  expenseCount: number;
+}
+
+export interface EmployeeTotal {
+  employeeId: number;
+  employeeName: string;
+  currencyId: number;
+  currencyName: string;
+  total: number;
+  expenseCount: number;
+}
+
+export interface SpendingReportResponse {
+  scope: ReportScope;
+  departmentId: number | null;
+  from: string;  // ISO date
+  to: string;    // ISO date
+  granularity: string;
+  statuses: ExpenseStatus[];
+  totalsByCurrency: CurrencyTotal[];
+  timeSeries: TimeSeriesPoint[];
+  byCategory: CategoryTotal[];
+  byDepartment: DepartmentTotal[];
+  byEmployee: EmployeeTotal[];
 }
 
 export interface ApiErrorBody {

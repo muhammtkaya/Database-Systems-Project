@@ -12,7 +12,6 @@ export default function AddEmployee() {
   const [lastName, setLastName] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [roleId, setRoleId] = useState('');
-  const [supervisorId, setSupervisorId] = useState('');
   const [mail, setMail] = useState('');
   const [password, setPassword] = useState('');
   const [ok, setOk] = useState<Employee | null>(null);
@@ -21,7 +20,7 @@ export default function AddEmployee() {
     mutationFn: createEmployee,
     onSuccess: (created) => {
       setOk(created);
-      setFirstName(''); setLastName(''); setMail(''); setPassword(''); setSupervisorId('');
+      setFirstName(''); setLastName(''); setMail(''); setPassword('');
       qc.invalidateQueries({ queryKey: ['team'] });
     },
   });
@@ -34,7 +33,6 @@ export default function AddEmployee() {
       lastName: lastName.trim(),
       departmentId: parseInt(departmentId, 10),
       roleId: parseInt(roleId, 10),
-      supervisorId: supervisorId ? parseInt(supervisorId, 10) : undefined,
       mail: mail.trim(),
       password,
     });
@@ -69,10 +67,6 @@ export default function AddEmployee() {
           </select>
         </label>
         <label>
-          Yönetici Id (opsiyonel)
-          <input type="number" min={1} value={supervisorId} onChange={(e) => setSupervisorId(e.target.value)} />
-        </label>
-        <label>
           E-posta
           <input type="email" value={mail} onChange={(e) => setMail(e.target.value)} required maxLength={255} />
         </label>
@@ -89,7 +83,9 @@ export default function AddEmployee() {
         {err && <p className="error">✕ {err.status} — {err.message}</p>}
       </form>
       <p className="muted">
-        admin yalnız kendi departman ağacına ekleyebilir; finance_admin tüm şirkete. Tekrar eden e-posta → 409.
+        admin yalnız kendi departman ağacına ekleyebilir; finance_admin tüm şirkete. Yönetici (super_id)
+        otomatik olarak departmanın yöneticisinden alınır. Yöneticisi olan bir departmana ikinci bir yönetici
+        eklenemez (409). Tekrar eden e-posta → 409.
       </p>
     </div>
   );

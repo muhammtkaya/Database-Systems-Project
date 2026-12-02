@@ -31,6 +31,10 @@ export default function Dashboard() {
           <h3>Taleplerim</h3>
           <p>Kendi giderlerin ve onay durumları.</p>
         </Link>
+        <Link className="tile" to="/reports">
+          <h3>Raporlar</h3>
+          <p>Harcama özetleri: dönem, kategori ve kırılımlar.</p>
+        </Link>
 
         {isManager(e) && (
           <>
