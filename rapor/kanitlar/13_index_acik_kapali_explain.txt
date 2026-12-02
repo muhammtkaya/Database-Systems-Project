@@ -1,0 +1,131 @@
+=====================================================================
+INDEX ACIK vs KAPALI — EXPLAIN (ANALYZE, BUFFERS) — expense = 350.000 satir
+Ortam: Intel i7-1165G7, 16 GB RAM, PostgreSQL 18, Windows 11 (warm cache)
+=====================================================================
+
+#####################################################################
+# SORGU A — Yonetici onay kuyrugu
+#   WHERE status=PENDING AND department_id=2 ORDER BY date, expense_id LIMIT 20
+#   Hedef index: ix_expense_status_dept_date (status, department_id, date, expense_id)
+#####################################################################
+--- [A1] INDEX ACIK (varsayilan planci) ---
+                                                                      QUERY PLAN                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..64.32 rows=20 width=16) (actual time=0.031..0.111 rows=20.00 loops=1)
+   Buffers: shared hit=23
+   ->  Index Scan using ix_expense_status_dept_date on expense  (cost=0.42..4610.73 rows=1443 width=16) (actual time=0.030..0.108 rows=20.00 loops=1)
+         Index Cond: (((status)::text = 'PENDING'::text) AND (department_id = 2))
+         Index Searches: 1
+         Buffers: shared hit=23
+ Planning:
+   Buffers: shared hit=224
+ Planning Time: 3.716 ms
+ Execution Time: 0.128 ms
+
+
+--- [A2] INDEX KAPALI (enable_indexscan/bitmapscan/indexonlyscan = off) ---
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=6475.52..6477.85 rows=20 width=16) (actual time=35.008..40.610 rows=20.00 loops=1)
+   Buffers: shared hit=3362
+   ->  Gather Merge  (cost=6475.52..6643.46 rows=1442 width=16) (actual time=35.007..40.607 rows=20.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=3362
+         ->  Sort  (cost=5475.49..5476.99 rows=601 width=16) (actual time=14.188..14.190 rows=19.33 loops=3)
+               Sort Key: date, expense_id
+               Sort Method: top-N heapsort  Memory: 27kB
+               Buffers: shared hit=3362
+               Worker 0:  Sort Method: top-N heapsort  Memory: 26kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 27kB
+               ->  Parallel Seq Scan on expense  (cost=0.00..5459.50 rows=601 width=16) (actual time=0.043..14.031 rows=474.33 loops=3)
+                     Filter: (((status)::text = 'PENDING'::text) AND (department_id = 2))
+                     Rows Removed by Filter: 116192
+                     Buffers: shared hit=3272
+ Planning Time: 0.089 ms
+ Execution Time: 40.649 ms
+
+
+#####################################################################
+# SORGU B — Finans / tum sirket tarihcesi
+#   WHERE status=APPROVED ORDER BY date, expense_id LIMIT 50
+#   Hedef index: ix_expense_status_date (status, date, expense_id)
+#####################################################################
+--- [B1] INDEX ACIK ---
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..8.13 rows=50 width=16) (actual time=0.041..0.122 rows=50.00 loops=1)
+   Buffers: shared hit=53
+   ->  Index Scan using ix_expense_status_date on expense  (cost=0.42..18025.18 rows=116900 width=16) (actual time=0.040..0.117 rows=50.00 loops=1)
+         Index Cond: ((status)::text = 'APPROVED'::text)
+         Index Searches: 1
+         Buffers: shared hit=53
+ Planning Time: 0.146 ms
+ Execution Time: 0.135 ms
+
+
+--- [B2] INDEX KAPALI ---
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=7712.99..7718.81 rows=50 width=16) (actual time=94.692..98.698 rows=50.00 loops=1)
+   Buffers: shared hit=3362
+   ->  Gather Merge  (cost=7712.99..21327.80 rows=116899 width=16) (actual time=94.691..98.694 rows=50.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=3362
+         ->  Sort  (cost=6712.96..6834.73 rows=48708 width=16) (actual time=30.793..30.795 rows=16.67 loops=3)
+               Sort Key: date, expense_id
+               Sort Method: top-N heapsort  Memory: 31kB
+               Buffers: shared hit=3362
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Parallel Seq Scan on expense  (cost=0.00..5094.92 rows=48708 width=16) (actual time=0.004..24.995 rows=39051.33 loops=3)
+                     Filter: ((status)::text = 'APPROVED'::text)
+                     Rows Removed by Filter: 77615
+                     Buffers: shared hit=3272
+ Planning Time: 0.074 ms
+ Execution Time: 98.720 ms
+
+
+#####################################################################
+# SORGU C — Taleplerim (bir calisanin harcama gecmisi)
+#   WHERE employee_id=41 ORDER BY date DESC, expense_id DESC LIMIT 50
+#   Hedef index: ix_expense_employee_date (employee_id, date, expense_id)
+#####################################################################
+--- [C1] INDEX ACIK ---
+                                                                        QUERY PLAN                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..198.98 rows=50 width=16) (actual time=0.022..0.068 rows=50.00 loops=1)
+   Buffers: shared hit=53
+   ->  Index Scan Backward using ix_expense_employee_date on expense  (cost=0.42..687.42 rows=173 width=16) (actual time=0.021..0.065 rows=50.00 loops=1)
+         Index Cond: (employee_id = 41)
+         Index Searches: 1
+         Buffers: shared hit=53
+ Planning:
+   Buffers: shared hit=12
+ Planning Time: 0.141 ms
+ Execution Time: 0.078 ms
+
+
+--- [C2] INDEX KAPALI ---
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=6097.16..6102.98 rows=50 width=16) (actual time=147.945..152.408 rows=50.00 loops=1)
+   Buffers: shared hit=3362
+   ->  Gather Merge  (cost=6097.16..6117.31 rows=173 width=16) (actual time=147.943..152.392 rows=50.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=3362
+         ->  Sort  (cost=5097.14..5097.32 rows=72 width=16) (actual time=6.005..6.008 rows=16.67 loops=3)
+               Sort Key: date DESC, expense_id DESC
+               Sort Method: top-N heapsort  Memory: 30kB
+               Buffers: shared hit=3362
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Parallel Seq Scan on expense  (cost=0.00..5094.92 rows=72 width=16) (actual time=0.029..5.922 rows=64.67 loops=3)
+                     Filter: (employee_id = 41)
+                     Rows Removed by Filter: 116602
+                     Buffers: shared hit=3272
+ Planning Time: 0.090 ms
+ Execution Time: 152.430 ms
+

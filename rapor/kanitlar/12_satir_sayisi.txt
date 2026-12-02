@@ -1,0 +1,12 @@
+SET
+      tablo       | satir  
+------------------+--------
+ currency         |      3
+ category         |      8
+ vendor           |     20
+ payout_batch     |     24
+ department       |     40
+ employee         |   2000
+ expense_approval | 291611
+ expense          | 350000
+

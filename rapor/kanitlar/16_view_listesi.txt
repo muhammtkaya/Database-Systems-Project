@@ -1,0 +1,10 @@
+SET
+                          List of views
+       Schema       |           Name            | Type |  Owner   
+--------------------+---------------------------+------+----------
+ expense_management | v_department_hierarchy    | view | postgres
+ expense_management | v_eligible_payout_expense | view | postgres
+ expense_management | v_employee_directory      | view | postgres
+ expense_management | v_expense_detail          | view | postgres
+ expense_management | v_payout_batch_summary    | view | postgres
+

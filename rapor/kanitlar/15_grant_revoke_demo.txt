@@ -1,0 +1,19 @@
+### app_employee -> employee.password_hash (beklenen: permission denied) ###
+SET
+SET
+ERROR:  permission denied for table employee
+RESET
+
+### app_employee -> v_employee_directory (beklenen: OK, hash yok) ###
+SET
+SET
+101|ahmet.yilmaz@sirket.com|finance_admin
+102|ayse.kaya@sirket.com|admin
+103|zeynep.celik@sirket.com|admin
+RESET
+
+### app_employee -> payout_batch INSERT (beklenen: permission denied) ###
+SET
+SET
+ERROR:  permission denied for table payout_batch
+RESET

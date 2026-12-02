@@ -1,0 +1,77 @@
+=====================================================================
+ ANALITIK SORGU 5 — Recursive departman alt-agacinda ilk 10 calisan
+ 4 tablo JOIN + ozyinelemeli v_department_hierarchy alt sorgusu + GROUP BY + LIMIT
+ expense = 350.000 satir | EXPLAIN (ANALYZE, BUFFERS)
+=====================================================================
+                                                                                            QUERY PLAN                                                                                             
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=4278.43..4278.46 rows=10 width=226) (actual time=383.054..383.066 rows=10.00 loops=1)
+   Buffers: shared hit=235695
+   ->  Sort  (cost=4278.43..4336.55 rows=23248 width=226) (actual time=383.052..383.063 rows=10.00 loops=1)
+         Sort Key: (((sum(e.price))::numeric / 100.0)) DESC
+         Sort Method: top-N heapsort  Memory: 27kB
+         Buffers: shared hit=235695
+         ->  HashAggregate  (cost=3311.09..3776.05 rows=23248 width=226) (actual time=378.866..381.508 rows=6000.00 loops=1)
+               Group Key: emp.employee_id, d.name, e.currency_id, cur.name
+               Batches: 1  Memory Usage: 1305kB
+               Buffers: shared hit=235695
+               ->  Hash Join  (cost=305.11..2962.37 rows=23248 width=158) (actual time=0.740..293.948 rows=233671.00 loops=1)
+                     Hash Cond: (e.currency_id = cur.currency_id)
+                     Buffers: shared hit=235695
+                     ->  Hash Join  (cost=288.36..2883.74 rows=23248 width=40) (actual time=0.714..247.464 rows=233671.00 loops=1)
+                           Hash Cond: (e.employee_id = emp.employee_id)
+                           Buffers: shared hit=235694
+                           ->  Nested Loop  (cost=167.36..2701.58 rows=23248 width=29) (actual time=0.207..199.957 rows=233671.00 loops=1)
+                                 Buffers: shared hit=235618
+                                 ->  Hash Join  (cost=166.94..168.53 rows=4 width=25) (actual time=0.171..0.305 rows=40.00 loops=1)
+                                       Hash Cond: (d.department_id = v_department_hierarchy.descendant_department_id)
+                                       Buffers: shared hit=3
+                                       ->  Seq Scan on department d  (cost=0.00..1.40 rows=40 width=21) (actual time=0.007..0.060 rows=40.00 loops=1)
+                                             Buffers: shared hit=1
+                                       ->  Hash  (cost=166.89..166.89 rows=4 width=4) (actual time=0.124..0.129 rows=40.00 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                             Buffers: shared hit=2
+                                             ->  HashAggregate  (cost=166.85..166.89 rows=4 width=4) (actual time=0.116..0.124 rows=40.00 loops=1)
+                                                   Group Key: v_department_hierarchy.descendant_department_id
+                                                   Batches: 1  Memory Usage: 32kB
+                                                   Buffers: shared hit=2
+                                                   ->  Subquery Scan on v_department_hierarchy  (cost=148.35..166.84 rows=4 width=4) (actual time=0.010..0.110 rows=40.00 loops=1)
+                                                         Buffers: shared hit=2
+                                                         ->  CTE Scan on dept_tree  (cost=148.35..166.80 rows=4 width=12) (actual time=0.009..0.106 rows=40.00 loops=1)
+                                                               Filter: (root_department_id = 1)
+                                                               Rows Removed by Filter: 93
+                                                               Storage: Memory  Maximum Storage: 22kB
+                                                               Buffers: shared hit=2
+                                                               CTE dept_tree
+                                                                 ->  Recursive Union  (cost=0.00..148.35 rows=820 width=12) (actual time=0.007..0.082 rows=133.00 loops=1)
+                                                                       Storage: Memory  Maximum Storage: 36kB
+                                                                       Buffers: shared hit=2
+                                                                       ->  Seq Scan on department  (cost=0.00..1.40 rows=40 width=12) (actual time=0.004..0.007 rows=40.00 loops=1)
+                                                                             Buffers: shared hit=1
+                                                                       ->  Hash Join  (cost=1.90..13.88 rows=78 width=12) (actual time=0.006..0.011 rows=23.25 loops=4)
+                                                                             Hash Cond: (dt.descendant_department_id = d_1.super_department_id)
+                                                                             Buffers: shared hit=1
+                                                                             ->  WorkTable Scan on dept_tree dt  (cost=0.00..8.00 rows=400 width=12) (actual time=0.000..0.001 rows=33.25 loops=4)
+                                                                             ->  Hash  (cost=1.40..1.40 rows=40 width=8) (actual time=0.012..0.013 rows=39.00 loops=1)
+                                                                                   Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                                                   Buffers: shared hit=1
+                                                                                   ->  Seq Scan on department d_1  (cost=0.00..1.40 rows=40 width=8) (actual time=0.004..0.006 rows=40.00 loops=1)
+                                                                                         Buffers: shared hit=1
+                                 ->  Index Scan using ix_expense_status_dept_date on expense e  (cost=0.42..575.14 rows=5812 width=16) (actual time=0.021..4.165 rows=5841.77 loops=40)
+                                       Index Cond: (((status)::text = ANY ('{APPROVED,PAID}'::text[])) AND (department_id = d.department_id))
+                                       Index Searches: 80
+                                       Buffers: shared hit=235615
+                           ->  Hash  (cost=96.00..96.00 rows=2000 width=15) (actual time=0.500..0.500 rows=2000.00 loops=1)
+                                 Buckets: 2048  Batches: 1  Memory Usage: 113kB
+                                 Buffers: shared hit=76
+                                 ->  Seq Scan on employee emp  (cost=0.00..96.00 rows=2000 width=15) (actual time=0.009..0.282 rows=2000.00 loops=1)
+                                       Buffers: shared hit=76
+                     ->  Hash  (cost=13.00..13.00 rows=300 width=122) (actual time=0.019..0.019 rows=3.00 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on currency cur  (cost=0.00..13.00 rows=300 width=122) (actual time=0.014..0.015 rows=3.00 loops=1)
+                                 Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=89
+ Planning Time: 3.579 ms
+ Execution Time: 383.447 ms
