@@ -21,25 +21,24 @@ import java.util.Optional;
 @Repository
 public class ExpenseRepository {
 
-    /** Display zone: a TIMESTAMPTZ comes back as UTC, so convert to local before taking its date. */
+    /**
+     * Display zone: a TIMESTAMPTZ comes back as UTC, so convert to local before
+     * taking its date.
+     */
     private static final ZoneId ZONE = ZoneId.systemDefault();
 
-    /** Join used by every read that returns a full ExpenseResponse (names + decision note). */
+    /**
+     * Join used by every read that returns a full ExpenseResponse (names + decision
+     * note).
+     */
     private static final String RESPONSE_SELECT = """
-            SELECT e.expense_id, e.employee_id, emp.first_name, emp.last_name,
-                   e.department_id, d.name AS department_name,
-                   e.vendor_id, v.name AS vendor_name,
-                   e.category_id, c.name AS category_name,
-                   e.currency_id, cur.name AS currency_name,
-                   e.date, e.price, e.status,
-                   a.note AS decision_note
-            FROM expense_management.expense e
-            JOIN expense_management.employee emp ON emp.employee_id = e.employee_id
-            JOIN expense_management.department d ON d.department_id = e.department_id
-            JOIN expense_management.vendor v ON v.vendor_id = e.vendor_id
-            JOIN expense_management.category c ON c.category_id = e.category_id
-            JOIN expense_management.currency cur ON cur.currency_id = e.currency_id
-            LEFT JOIN expense_management.expense_approval a ON a.expense_id = e.expense_id
+            SELECT expense_id, employee_id, first_name, last_name,
+                   department_id, department_name,
+                   vendor_id, vendor_name,
+                   category_id, category_name,
+                   currency_id, currency_name,
+                   date, price, status, decision_note
+            FROM expense_management.v_expense_detail e
             """;
 
     private final JdbcClient jdbc;
@@ -48,7 +47,10 @@ public class ExpenseRepository {
         this.jdbc = jdbc;
     }
 
-    /** Raw expense row - used by the approve/reject flow to check ownership and current status. */
+    /**
+     * Raw expense row - used by the approve/reject flow to check ownership and
+     * current status.
+     */
     private static Expense mapRow(ResultSet rs, int rowNum) throws SQLException {
         return new Expense(
                 rs.getInt("expense_id"),
@@ -82,7 +84,10 @@ public class ExpenseRepository {
                 rs.getString("decision_note"));
     }
 
-    /** Inserts a new expense (status defaults to PENDING in the schema) and returns its generated id. */
+    /**
+     * Inserts a new expense (status defaults to PENDING in the schema) and returns
+     * its generated id.
+     */
     public int save(Expense expense) {
         return jdbc.sql("""
                 INSERT INTO expense_management.expense
@@ -115,7 +120,10 @@ public class ExpenseRepository {
                 .optional();
     }
 
-    /** Full response (names + note) by id - used to echo a freshly created or just-decided expense. */
+    /**
+     * Full response (names + note) by id - used to echo a freshly created or
+     * just-decided expense.
+     */
     public Optional<ExpenseResponse> findResponseById(int expenseId) {
         return jdbc.sql(RESPONSE_SELECT + " WHERE e.expense_id = :id")
                 .param("id", expenseId)
@@ -124,8 +132,10 @@ public class ExpenseRepository {
     }
 
     /**
-     * One page of a single employee's expenses, newest first. Used by: GET /api/expenses/my.
-     * Runs a COUNT for the total and a LIMIT/OFFSET slice for the page, so only {@code size}
+     * One page of a single employee's expenses, newest first. Used by: GET
+     * /api/expenses/my.
+     * Runs a COUNT for the total and a LIMIT/OFFSET slice for the page, so only
+     * {@code size}
      * rows ever leave the database.
      */
     public PageResponse<ExpenseResponse> findByEmployeeId(int employeeId, int page, int size) {
@@ -136,21 +146,25 @@ public class ExpenseRepository {
                 .query(Long.class)
                 .single();
 
-        List<ExpenseResponse> content = total == 0 ? List.of() : jdbc.sql(RESPONSE_SELECT + """
-                 WHERE e.employee_id = :employeeId
-                 ORDER BY e.date DESC, e.expense_id DESC
-                 LIMIT :size OFFSET :offset
-                """)
-                .param("employeeId", employeeId)
-                .param("size", size)
-                .param("offset", (long) page * size)
-                .query(ExpenseRepository::mapResponse)
-                .list();
+        List<ExpenseResponse> content = total == 0 ? List.of()
+                : jdbc.sql(RESPONSE_SELECT + """
+                         WHERE e.employee_id = :employeeId
+                         ORDER BY e.date DESC, e.expense_id DESC
+                         LIMIT :size OFFSET :offset
+                        """)
+                        .param("employeeId", employeeId)
+                        .param("size", size)
+                        .param("offset", (long) page * size)
+                        .query(ExpenseRepository::mapResponse)
+                        .list();
 
         return PageResponse.of(content, page, size, total);
     }
 
-    /** One page of pending expenses whose department is in the given set (a manager's own + sub-departments). */
+    /**
+     * One page of pending expenses whose department is in the given set (a
+     * manager's own + sub-departments).
+     */
     public PageResponse<ExpenseResponse> findPendingByDepartmentIds(List<Integer> departmentIds, int page, int size) {
         if (departmentIds == null || departmentIds.isEmpty()) {
             return PageResponse.of(List.of(), page, size, 0);
@@ -164,16 +178,17 @@ public class ExpenseRepository {
                 .query(Long.class)
                 .single();
 
-        List<ExpenseResponse> content = total == 0 ? List.of() : jdbc.sql(RESPONSE_SELECT + """
-                 WHERE e.status = 'PENDING' AND e.department_id IN (:departmentIds)
-                 ORDER BY e.date ASC, e.expense_id ASC
-                 LIMIT :size OFFSET :offset
-                """)
-                .param("departmentIds", departmentIds)
-                .param("size", size)
-                .param("offset", (long) page * size)
-                .query(ExpenseRepository::mapResponse)
-                .list();
+        List<ExpenseResponse> content = total == 0 ? List.of()
+                : jdbc.sql(RESPONSE_SELECT + """
+                         WHERE e.status = 'PENDING' AND e.department_id IN (:departmentIds)
+                         ORDER BY e.date ASC, e.expense_id ASC
+                         LIMIT :size OFFSET :offset
+                        """)
+                        .param("departmentIds", departmentIds)
+                        .param("size", size)
+                        .param("offset", (long) page * size)
+                        .query(ExpenseRepository::mapResponse)
+                        .list();
 
         return PageResponse.of(content, page, size, total);
     }
@@ -186,20 +201,24 @@ public class ExpenseRepository {
                 .query(Long.class)
                 .single();
 
-        List<ExpenseResponse> content = total == 0 ? List.of() : jdbc.sql(RESPONSE_SELECT + """
-                 WHERE e.status = 'PENDING'
-                 ORDER BY e.date ASC, e.expense_id ASC
-                 LIMIT :size OFFSET :offset
-                """)
-                .param("size", size)
-                .param("offset", (long) page * size)
-                .query(ExpenseRepository::mapResponse)
-                .list();
+        List<ExpenseResponse> content = total == 0 ? List.of()
+                : jdbc.sql(RESPONSE_SELECT + """
+                         WHERE e.status = 'PENDING'
+                         ORDER BY e.date ASC, e.expense_id ASC
+                         LIMIT :size OFFSET :offset
+                        """)
+                        .param("size", size)
+                        .param("offset", (long) page * size)
+                        .query(ExpenseRepository::mapResponse)
+                        .list();
 
         return PageResponse.of(content, page, size, total);
     }
 
-    /** A history row carries the full response plus the raw timestamp, needed to build the next cursor. */
+    /**
+     * A history row carries the full response plus the raw timestamp, needed to
+     * build the next cursor.
+     */
     private record HistoryRow(ExpenseResponse response, OffsetDateTime date) {
     }
 
@@ -208,14 +227,20 @@ public class ExpenseRepository {
     }
 
     /**
-     * One keyset page of decided expenses, newest first, for the manager/finance history view.
-     * All filters are optional and applied with AND. Pagination is keyset, not offset: it continues
-     * strictly before the {@code after} position, so deep pages cost the same as the first and no
-     * COUNT is run. The slice fetches {@code size + 1} rows to tell whether another page exists.
+     * One keyset page of decided expenses, newest first, for the manager/finance
+     * history view.
+     * All filters are optional and applied with AND. Pagination is keyset, not
+     * offset: it continues
+     * strictly before the {@code after} position, so deep pages cost the same as
+     * the first and no
+     * COUNT is run. The slice fetches {@code size + 1} rows to tell whether another
+     * page exists.
      *
      * @param statuses        statuses to include (e.g. APPROVED, PAID); never empty
-     * @param departmentScope null = whole company (finance_admin); otherwise restrict to these departments
-     * @param departmentId    optional single-department filter (caller checks it is within scope)
+     * @param departmentScope null = whole company (finance_admin); otherwise
+     *                        restrict to these departments
+     * @param departmentId    optional single-department filter (caller checks it is
+     *                        within scope)
      * @param employeeId      optional single-employee filter
      * @param fromInclusive   optional lower bound on date (inclusive)
      * @param toExclusive     optional upper bound on date (exclusive)
@@ -232,7 +257,8 @@ public class ExpenseRepository {
             KeysetCursor after,
             int size) {
 
-        // An empty scope list means "no departments visible" -> no rows (avoids an invalid IN ()).
+        // An empty scope list means "no departments visible" -> no rows (avoids an
+        // invalid IN ()).
         if (departmentScope != null && departmentScope.isEmpty()) {
             return new CursorPage<>(List.of(), null, false);
         }
@@ -286,17 +312,29 @@ public class ExpenseRepository {
         return new CursorPage<>(content, nextCursor, hasNext);
     }
 
-    /** Approved expenses not yet attached to any payout batch (eligible for a new batch). */
+    /**
+     * Approved expenses not yet attached to any payout batch (eligible for a new
+     * batch).
+     */
     public List<ExpenseResponse> findApprovedUnbatched() {
-        return jdbc.sql(RESPONSE_SELECT + """
-                 WHERE e.status = 'APPROVED' AND a.batch_id IS NULL
-                 ORDER BY e.date ASC, e.expense_id ASC
+        return jdbc.sql("""
+                SELECT expense_id, employee_id, first_name, last_name,
+                       department_id, department_name,
+                       vendor_id, vendor_name,
+                       category_id, category_name,
+                       currency_id, currency_name,
+                       date, price, status, decision_note
+                FROM expense_management.v_eligible_payout_expense
+                ORDER BY date ASC, expense_id ASC
                 """)
                 .query(ExpenseRepository::mapResponse)
                 .list();
     }
 
-    /** Marks the given expenses PAID, but only those still APPROVED. Returns how many were changed. */
+    /**
+     * Marks the given expenses PAID, but only those still APPROVED. Returns how
+     * many were changed.
+     */
     public int markAsPaidByIds(List<Integer> expenseIds) {
         if (expenseIds == null || expenseIds.isEmpty()) {
             return 0;
@@ -310,7 +348,10 @@ public class ExpenseRepository {
                 .update();
     }
 
-    /** Moves an expense to a new status. Returns the number of rows changed (0 = not found). */
+    /**
+     * Moves an expense to a new status. Returns the number of rows changed (0 = not
+     * found).
+     */
     public int updateStatus(int expenseId, String status) {
         return jdbc.sql("""
                 UPDATE expense_management.expense

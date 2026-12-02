@@ -19,35 +19,26 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Spending reports. Every query shares the same scope + filters (scoped()) and differs only in
- * what it groups by. price is stored in minor units (kurus), so SUM(price) is converted to a
+ * Spending reports. Every query shares the same scope + filters (scoped()) and
+ * differs only in
+ * what it groups by. price is stored in minor units (kurus), so SUM(price) is
+ * converted to a
  * decimal with 2 places in the mappers.
  */
 @Repository
 public class ReportRepository {
 
-    /** DATE_TRUNC units we accept. The unit is part of the SQL text (not a bind value), so it must be on this list. */
+    /**
+     * DATE_TRUNC units we accept. The unit is part of the SQL text (not a bind
+     * value), so it must be on this list.
+     */
     private static final List<String> TRUNC_UNITS = List.of("day", "week", "month", "quarter", "year");
 
-    /** Safety cap: a company-wide employee breakdown must never return the whole table. */
-    private static final int EMPLOYEE_ROW_LIMIT = 500;
-
     /**
-     * Walks down the department tree: the root department, then repeatedly every department whose
-     * super_department_id points at one already found. UNION (not UNION ALL) removes duplicates and
-     * also stops an accidental cycle in the data.
+     * Safety cap: a company-wide employee breakdown must never return the whole
+     * table.
      */
-    private static final String DEPT_TREE_CTE = """
-            WITH RECURSIVE dept_tree AS (
-                SELECT department_id
-                FROM expense_management.department
-                WHERE department_id = :rootDepartmentId
-                UNION
-                SELECT d.department_id
-                FROM expense_management.department d
-                JOIN dept_tree t ON d.super_department_id = t.department_id
-            )
-            """;
+    private static final int EMPLOYEE_ROW_LIMIT = 500;
 
     private final JdbcClient jdbc;
 
@@ -55,7 +46,10 @@ public class ReportRepository {
         this.jdbc = jdbc;
     }
 
-    /** The optional WITH RECURSIVE prefix, the WHERE conditions (on alias e = expense) and their parameters. */
+    /**
+     * The optional WITH RECURSIVE prefix, the WHERE conditions (on alias e =
+     * expense) and their parameters.
+     */
     private record Scoped(String cte, String where, Map<String, Object> params) {
     }
 
@@ -68,11 +62,16 @@ public class ReportRepository {
             where.append("e.employee_id = :employeeId");
             params.put("employeeId", f.employeeId());
         } else if (f.scope() == ReportScope.DEPARTMENT) {
-            cte = DEPT_TREE_CTE;
-            where.append("e.department_id IN (SELECT department_id FROM dept_tree)");
+            where.append("""
+                    e.department_id IN (
+                        SELECT descendant_department_id
+                        FROM expense_management.v_department_hierarchy
+                        WHERE root_department_id = :rootDepartmentId
+                    )
+                    """);
             params.put("rootDepartmentId", f.rootDepartmentId());
         } else {
-            where.append("TRUE"); // COMPANY: no restriction
+            where.append("TRUE");
         }
 
         where.append(" AND e.status IN (:statuses)");
@@ -111,8 +110,10 @@ public class ReportRepository {
     }
 
     /**
-     * Time series: DATE_TRUNC cuts each timestamp down to the start of its day/week/month/...,
-     * GROUP BY then adds up each bucket. "GROUP BY 1, 2, 3" means "group by the first three selected columns".
+     * Time series: DATE_TRUNC cuts each timestamp down to the start of its
+     * day/week/month/...,
+     * GROUP BY then adds up each bucket. "GROUP BY 1, 2, 3" means "group by the
+     * first three selected columns".
      */
     public List<TimeSeriesPoint> timeSeries(ReportFilter f) {
         if (!TRUNC_UNITS.contains(f.truncUnit())) {
@@ -181,7 +182,10 @@ public class ReportRepository {
                 .list();
     }
 
-    /** Spending per employee, biggest first within each currency (capped at EMPLOYEE_ROW_LIMIT rows). */
+    /**
+     * Spending per employee, biggest first within each currency (capped at
+     * EMPLOYEE_ROW_LIMIT rows).
+     */
     public List<EmployeeTotal> byEmployee(ReportFilter f) {
         Scoped s = scoped(f);
         Map<String, Object> params = new HashMap<>(s.params());

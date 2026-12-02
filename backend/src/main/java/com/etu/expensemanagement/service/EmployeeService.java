@@ -63,25 +63,25 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public EmployeeResponse getCurrentEmployee() {
-        return toResponse(requireCurrentEmployee());
+        Employee me = requireCurrentEmployee();
+        return employees.findDirectoryById(me.employeeId())
+                .orElseThrow(() -> new UnauthorizedException("Unknown employee"));
     }
 
-    /** Managers/admins see employees in their recursive department scope; finance_admin sees everyone. */
     @Transactional(readOnly = true)
     public List<EmployeeResponse> listTeamEmployees() {
         Employee me = requireCurrentEmployee();
         requireMinRole(me, Role.MANAGER, "Only managers can view team employees");
 
-        List<Employee> list = isFinanceAdmin(me)
-                ? employees.findAllOrderById()
-                : employees.findByDepartmentIds(departments.findSubtreeDepartmentIds(me.departmentId()));
-
-        return list.stream().map(this::toResponse).toList();
+        return isFinanceAdmin(me)
+                ? employees.findAllDirectoryOrderById()
+                : employees.findDirectoryByDepartmentIds(departments.findSubtreeDepartmentIds(me.departmentId()));
     }
 
     /**
      * Creates a new employee.
-     * - admin (role_id = 3): only inside own/sub-departments, cannot assign role higher than admin.
+     * - admin (role_id = 3): only inside own/sub-departments, cannot assign role
+     * higher than admin.
      * - finance_admin (role_id = 4): any department and any valid role.
      */
     @Transactional
@@ -127,9 +127,9 @@ public class EmployeeService {
                 request.password()); // TODO: hash with BCrypt when real login/auth phase is added
 
         int newId = employees.save(toSave);
-        Employee saved = employees.findById(newId)
+
+        return employees.findDirectoryById(newId)
                 .orElseThrow(() -> new IllegalStateException("Employee " + newId + " vanished right after insert"));
-        return toResponse(saved);
     }
 
     private EmployeeResponse toResponse(Employee e) {

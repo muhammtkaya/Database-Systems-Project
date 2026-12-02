@@ -28,7 +28,10 @@ public class PayoutBatchRepository {
                 rs.getString("status"));
     }
 
-    /** A batch plus how many expenses it currently groups (via expense_approval.batch_id). */
+    /**
+     * A batch plus how many expenses it currently groups (via
+     * expense_approval.batch_id).
+     */
     private static PayoutBatchResponse mapResponse(ResultSet rs, int rowNum) throws SQLException {
         OffsetDateTime paid = rs.getObject("payment_date", OffsetDateTime.class);
         return new PayoutBatchResponse(
@@ -40,10 +43,8 @@ public class PayoutBatchRepository {
     }
 
     private static final String RESPONSE_SELECT = """
-            SELECT b.batch_id, b.description, b.payment_date, b.status,
-                   (SELECT COUNT(*) FROM expense_management.expense_approval a
-                    WHERE a.batch_id = b.batch_id) AS item_count
-            FROM expense_management.payout_batch b
+            SELECT batch_id, description, payment_date, status, item_count
+            FROM expense_management.v_payout_batch_summary b
             """;
 
     /** Inserts a new DRAFT batch and returns its generated id. */
@@ -85,7 +86,10 @@ public class PayoutBatchRepository {
                 .optional();
     }
 
-    /** Sets a batch's status; passing a non-null paymentDate stamps it (used when completing). */
+    /**
+     * Sets a batch's status; passing a non-null paymentDate stamps it (used when
+     * completing).
+     */
     public int updateStatus(int batchId, String status, OffsetDateTime paymentDate) {
         return jdbc.sql("""
                 UPDATE expense_management.payout_batch
