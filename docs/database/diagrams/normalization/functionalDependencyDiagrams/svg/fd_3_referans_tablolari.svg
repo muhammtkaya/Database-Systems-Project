@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 822 318" width="822" height="318">
+  <rect x="0" y="0" width="822" height="318" fill="#FFFFFF"/>
+  <text x="20" y="28" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#1E3A5F">Fonksiyonel Bağımlılıklar — Referans Tabloları</text>
+  <line x1="20" y1="36" x2="802" y2="36" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="802" y="27" text-anchor="end" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" fill="#4B5563">Düz alt çizgi: PK  |  Kesikli yeşil: UNIQUE</text>
+  <text x="62.0" y="69" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="700" fill="#111827">ROLE</text>
+  <rect x="62.0" y="76.0" width="71.8" height="28.0" fill="#E5E7EB" stroke="#374151" stroke-width="1.1"/>
+  <text x="97.9" y="94.0" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#111827">role_id</text>
+  <line x1="74.1" y1="96.8" x2="121.7" y2="96.8" stroke="#111827" stroke-width="1.2"/>
+  <rect x="133.8" y="76.0" width="64.0" height="28.0" fill="#E5E7EB" stroke="#374151" stroke-width="1.1"/>
+  <text x="165.8" y="94.0" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="600" fill="#0F766E">name</text>
+  <line x1="152.8" y1="96.5" x2="178.8" y2="96.5" stroke="#0F766E" stroke-width="1.1" stroke-dasharray="3,2"/>
+  <rect x="197.8" y="76.0" width="101.4" height="28.0" fill="#E5E7EB" stroke="#374151" stroke-width="1.1"/>
+  <text x="248.5" y="94.0" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#111827">description</text>
+  <text x="54.0" y="128.0" text-anchor="end" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#374151">FD1</text>
+  <line x1="97.9" y1="124.0" x2="248.5" y2="124.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="97.9" y1="104.0" x2="97.9" y2="124.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="165.8" y1="124.0" x2="165.8" y2="111.0" stroke="#1F2937" stroke-width="1.15"/>
+  <polygon points="165.8,105.0 162.2,112.5 169.4,112.5" fill="#1F2937"/>
+  <line x1="248.5" y1="124.0" x2="248.5" y2="111.0" stroke="#1F2937" stroke-width="1.15"/>
+  <polygon points="248.5,105.0 244.9,112.5 252.1,112.5" fill="#1F2937"/>
+  <text x="54.0" y="152.0" text-anchor="end" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#374151">FD2</text>
+  <line x1="90.9" y1="148.0" x2="241.5" y2="148.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="158.8" y1="104.0" x2="158.8" y2="148.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="90.9" y1="148.0" x2="90.9" y2="111.0" stroke="#1F2937" stroke-width="1.15"/>
+  <polygon points="90.9,105.0 87.3,112.5 94.5,112.5" fill="#1F2937"/>
+  <line x1="241.5" y1="148.0" x2="241.5" y2="111.0" stroke="#1F2937" stroke-width="1.15"/>
+  <polygon points="241.5,105.0 237.9,112.5 245.1,112.5" fill="#1F2937"/>
+  <text x="253.5" y="152.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#4B5563">(UNIQUE → aday anahtar)</text>
+  <text x="512.0" y="69" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="700" fill="#111827">CURRENCY</text>
+  <rect x="512.0" y="76.0" width="101.4" height="28.0" fill="#E5E7EB" stroke="#374151" stroke-width="1.1"/>
+  <text x="562.7" y="94.0" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#111827">currency_id</text>
+  <line x1="525.3" y1="96.8" x2="600.1" y2="96.8" stroke="#111827" stroke-width="1.2"/>
+  <rect x="613.4" y="76.0" width="64.0" height="28.0" fill="#E5E7EB" stroke="#374151" stroke-width="1.1"/>
+  <text x="645.4" y="94.0" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#111827">name</text>
+  <rect x="677.4" y="76.0" width="108.8" height="28.0" fill="#E5E7EB" stroke="#374151" stroke-width="1.1"/>
+  <text x="731.8" y="94.0" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#111827">decimal_name</text>
+  <text x="504.0" y="128.0" text-anchor="end" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#374151">FD1</text>
+  <line x1="562.7" y1="124.0" x2="731.8" y2="124.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="562.7" y1="104.0" x2="562.7" y2="124.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="645.4" y1="124.0" x2="645.4" y2="111.0" stroke="#1F2937" stroke-width="1.15"/>
+  <polygon points="645.4,105.0 641.8,112.5 649.0,112.5" fill="#1F2937"/>
+  <line x1="731.8" y1="124.0" x2="731.8" y2="111.0" stroke="#1F2937" stroke-width="1.15"/>
+  <polygon points="731.8,105.0 728.2,112.5 735.4,112.5" fill="#1F2937"/>
+  <text x="62.0" y="205.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="700" fill="#111827">CATEGORY</text>
+  <rect x="62.0" y="212.0" width="101.4" height="28.0" fill="#E5E7EB" stroke="#374151" stroke-width="1.1"/>
+  <text x="112.7" y="230.0" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#111827">category_id</text>
+  <line x1="75.3" y1="232.8" x2="150.1" y2="232.8" stroke="#111827" stroke-width="1.2"/>
+  <rect x="163.4" y="212.0" width="64.0" height="28.0" fill="#E5E7EB" stroke="#374151" stroke-width="1.1"/>
+  <text x="195.4" y="230.0" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="600" fill="#0F766E">name</text>
+  <line x1="182.4" y1="232.5" x2="208.4" y2="232.5" stroke="#0F766E" stroke-width="1.1" stroke-dasharray="3,2"/>
+  <text x="54.0" y="264.0" text-anchor="end" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#374151">FD1</text>
+  <line x1="112.7" y1="260.0" x2="195.4" y2="260.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="112.7" y1="240.0" x2="112.7" y2="260.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="195.4" y1="260.0" x2="195.4" y2="247.0" stroke="#1F2937" stroke-width="1.15"/>
+  <polygon points="195.4,241.0 191.8,248.5 199.0,248.5" fill="#1F2937"/>
+  <text x="54.0" y="288.0" text-anchor="end" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#374151">FD2</text>
+  <line x1="105.7" y1="284.0" x2="188.4" y2="284.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="188.4" y1="240.0" x2="188.4" y2="284.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="105.7" y1="284.0" x2="105.7" y2="247.0" stroke="#1F2937" stroke-width="1.15"/>
+  <polygon points="105.7,241.0 102.1,248.5 109.3,248.5" fill="#1F2937"/>
+  <text x="200.4" y="288.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#4B5563">(UNIQUE)</text>
+  <text x="512.0" y="205.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="700" fill="#111827">VENDOR</text>
+  <rect x="512.0" y="212.0" width="86.6" height="28.0" fill="#E5E7EB" stroke="#374151" stroke-width="1.1"/>
+  <text x="555.3" y="230.0" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#111827">vendor_id</text>
+  <line x1="524.7" y1="232.8" x2="585.9" y2="232.8" stroke="#111827" stroke-width="1.2"/>
+  <rect x="598.6" y="212.0" width="64.0" height="28.0" fill="#E5E7EB" stroke="#374151" stroke-width="1.1"/>
+  <text x="630.6" y="230.0" text-anchor="middle" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="600" fill="#0F766E">name</text>
+  <line x1="617.6" y1="232.5" x2="643.6" y2="232.5" stroke="#0F766E" stroke-width="1.1" stroke-dasharray="3,2"/>
+  <text x="504.0" y="264.0" text-anchor="end" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#374151">FD1</text>
+  <line x1="555.3" y1="260.0" x2="630.6" y2="260.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="555.3" y1="240.0" x2="555.3" y2="260.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="630.6" y1="260.0" x2="630.6" y2="247.0" stroke="#1F2937" stroke-width="1.15"/>
+  <polygon points="630.6,241.0 627.0,248.5 634.2,248.5" fill="#1F2937"/>
+  <text x="504.0" y="288.0" text-anchor="end" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11" font-weight="600" fill="#374151">FD2</text>
+  <line x1="548.3" y1="284.0" x2="623.6" y2="284.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="623.6" y1="240.0" x2="623.6" y2="284.0" stroke="#1F2937" stroke-width="1.15"/>
+  <line x1="548.3" y1="284.0" x2="548.3" y2="247.0" stroke="#1F2937" stroke-width="1.15"/>
+  <polygon points="548.3,241.0 544.7,248.5 551.9,248.5" fill="#1F2937"/>
+  <text x="635.6" y="288.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" font-style="italic" fill="#4B5563">(UNIQUE)</text>
+</svg>
