@@ -138,4 +138,19 @@ public class EmployeeRepository {
                 .query(Integer.class)
                 .single();
     }
+
+    /** Used by: POST /api/auth/login. */
+    public Optional<Employee> findByMailIgnoreCase(String mail) {
+        return jdbc.sql("""
+                SELECT employee_id, first_name, last_name, department_id, super_id,
+                       role_id, start_date, mail, password_hash
+                FROM expense_management.employee
+                WHERE LOWER(mail) = LOWER(:mail)
+                ORDER BY employee_id
+                LIMIT 1
+                """)
+                .param("mail", mail)
+                .query(EmployeeRepository::map)
+                .optional();
+    }
 }

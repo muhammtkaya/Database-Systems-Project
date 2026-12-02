@@ -17,8 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** End-to-end tests for Phase 4 (roles, employee creation, category creation, approval scope). */
-@SpringBootTest
-@AutoConfigureMockMvc
+@SpringBootTest(properties = "app.dev-identity.enabled=true")@AutoConfigureMockMvc
 @Transactional
 class RoleAndCreationIT {
 

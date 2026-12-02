@@ -14,7 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** HTTP -> controller -> service -> repository -> PostgreSQL. */
-@SpringBootTest
+@SpringBootTest(properties = "app.dev-identity.enabled=true")
 @AutoConfigureMockMvc
 class ApiDatabaseIT {
 

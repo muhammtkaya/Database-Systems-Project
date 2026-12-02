@@ -16,8 +16,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(DevController.class)
-@Import({WebConfig.class, RequestAttributeCurrentUser.class})
+import com.etu.expensemanagement.security.JwtService;
+
+@WebMvcTest(controllers = DevController.class, properties = "app.dev-identity.enabled=true")
+@Import({WebConfig.class, RequestAttributeCurrentUser.class, JwtService.class})
 class DevIdentityAndErrorHandlingTest {
 
     @Autowired
